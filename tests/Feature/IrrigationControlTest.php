@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\IrrigationMode;
 use App\Models\Device;
 use App\Models\DeviceCommand;
 use App\Models\DeviceSensor;
@@ -10,6 +11,7 @@ use App\Models\User;
 use App\Models\WateringLog;
 use App\Models\WateringSchedule;
 use App\Models\WeatherRecord;
+use App\Services\WateringService;
 
 beforeEach(function () {
     $this->farm = Farm::factory()->create();
@@ -73,6 +75,25 @@ test('farm admin stops a running zone', function () {
     $this->actingAs($this->user)->delete(route('farm.locations.watering.stop', $this->zone))->assertSessionHas('success');
 
     expect(DeviceCommand::sole()->command_type)->toBe(DeviceCommand::TYPE_VALVE_CLOSE);
+});
+
+test('a run that is stopped early or times out frees the zone for the next run', function () {
+    $watering = app(WateringService::class);
+
+    $open = $watering->open($this->zone, 300, IrrigationMode::Manual, $this->user);
+    $watering->acknowledge($open, DeviceCommand::STATUS_ACKNOWLEDGED);
+    $watering->acknowledge($watering->close($this->zone), DeviceCommand::STATUS_COMPLETED);
+
+    expect($watering->isBusy($this->zone))->toBeFalse()
+        ->and($open->fresh()->status)->toBe(DeviceCommand::STATUS_COMPLETED);
+
+    $timedOut = $watering->open($this->zone, 300, IrrigationMode::Manual, $this->user);
+    $watering->acknowledge($timedOut, DeviceCommand::STATUS_ACKNOWLEDGED);
+    $this->travel(20)->minutes();
+    $watering->housekeep();
+
+    expect($watering->isBusy($this->zone))->toBeFalse()
+        ->and(WateringLog::latest('id')->first()->status)->toBe(WateringLog::STATUS_TIMED_OUT);
 });
 
 test('another farm cannot control this zone and system admins cannot water', function () {

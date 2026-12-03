@@ -241,5 +241,11 @@ class WateringService
             'status' => $status,
             'water_volume_liters' => $this->litersFor((int) abs($log->start_time->diffInSeconds($end))),
         ]);
+
+        // However the run ended (stop, wet soil, timeout), its open command is finished; otherwise the zone looks busy forever.
+        DeviceCommand::where('location_id', $log->location_id)
+            ->where('command_type', DeviceCommand::TYPE_VALVE_OPEN)
+            ->where('status', DeviceCommand::STATUS_ACKNOWLEDGED)
+            ->update(['status' => DeviceCommand::STATUS_COMPLETED, 'completed_at' => $end]);
     }
 }
