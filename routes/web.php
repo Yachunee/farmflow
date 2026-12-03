@@ -11,6 +11,7 @@ use App\Http\Controllers\Farm\FarmDashboardController;
 use App\Http\Controllers\Farm\FarmProfileController;
 use App\Http\Controllers\Farm\LocationController;
 use App\Http\Controllers\Farm\RecommendationController;
+use App\Http\Controllers\Farm\ReportController;
 use App\Http\Controllers\Farm\WateringController;
 use App\Http\Controllers\Farm\WateringScheduleController;
 use App\Http\Controllers\Farm\WeatherController;
@@ -76,6 +77,11 @@ Route::middleware('auth')->group(function () use ($home) {
         Route::middleware('permission:weather.view')->group(function () {
             Route::get('weather', [WeatherController::class, 'index'])->name('weather.index');
             Route::post('weather/refresh', [WeatherController::class, 'refresh'])->middleware('throttle:6,1')->name('weather.refresh');
+        });
+
+        Route::middleware('permission:reports.view')->group(function () {
+            Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+            Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
         });
 
         Route::resource('crops', CropController::class)->only(['index', 'store', 'update', 'destroy'])->middleware('permission:crops.manage');

@@ -17,7 +17,7 @@ const reduceMotion =
     typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Capstone Chart.js look: dark tooltip, no vertical grid. */
-const tooltipStyle = {
+export const tooltipStyle = {
     background: '#1b3525',
     border: 'none',
     borderRadius: 10,
@@ -25,7 +25,7 @@ const tooltipStyle = {
     fontSize: 12,
 };
 
-const axis = { tickLine: false, axisLine: false, fontSize: 11, stroke: 'var(--muted-foreground)' };
+export const axis = { tickLine: false, axisLine: false, fontSize: 11, stroke: 'var(--muted-foreground)' };
 
 export type Series = { key: string; label: string; color?: string };
 
