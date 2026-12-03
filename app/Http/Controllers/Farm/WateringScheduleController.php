@@ -18,7 +18,7 @@ class WateringScheduleController extends Controller
     public function store(WateringScheduleRequest $request, FarmLocation $location): RedirectResponse
     {
         $schedule = $location->wateringSchedules()->create($request->scheduleData());
-        AuditLog::record('schedule.created', $schedule, "Added a {$schedule->start_time} watering schedule to {$location->name}.", $location->farm_id);
+        AuditLog::record('schedule.created', $schedule, 'Added a '.substr($schedule->start_time, 0, 5)." watering schedule to {$location->name}.", $location->farm_id);
 
         return back()->with('success', 'Schedule added.');
     }
@@ -41,7 +41,7 @@ class WateringScheduleController extends Controller
         abort_unless($schedule->location_id === $location->id && $request->user()->farm_id === $location->farm_id, 404);
 
         $schedule->delete();
-        AuditLog::record('schedule.deleted', $schedule, "Removed the {$schedule->start_time} watering schedule from {$location->name}.", $location->farm_id);
+        AuditLog::record('schedule.deleted', $schedule, 'Removed the '.substr($schedule->start_time, 0, 5)." watering schedule from {$location->name}.", $location->farm_id);
 
         return back()->with('success', 'Schedule removed.');
     }

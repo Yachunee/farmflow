@@ -59,7 +59,9 @@ export default function FarmDashboard({ stats, zones, moistureTrend, device, wea
             {device && !device.online && (
                 <p className="flex items-start gap-2 rounded-[12px] border-l-4 border-warning bg-warning/10 p-3 text-sm" role="status">
                     <WifiOff className="mt-0.5 size-4 shrink-0 text-warning" />
-                    The ESP32 controller has been offline since {dateTime(device.last_seen_at)}. Automatic watering cannot reach the valves.
+                    {device.last_seen_at
+                        ? `The ESP32 controller has been offline since ${dateTime(device.last_seen_at)}. Automatic watering cannot reach the valves.`
+                        : 'The ESP32 controller has not connected yet. Power it on with its API token to start readings and watering.'}
                 </p>
             )}
             {failedCommands.map((command) => (
@@ -105,7 +107,9 @@ export default function FarmDashboard({ stats, zones, moistureTrend, device, wea
                             <RecommendationList items={recommendations} showZone canAct={Boolean(can['irrigation.manage'])} />
                         ) : (
                             <p className="rounded-[12px] border-l-4 border-[#69a94e] bg-leaf-soft p-4 text-sm">
-                                {dryZones.length > 0
+                                {zones.length === 0
+                                    ? 'Recommendations appear once your zones are reporting soil moisture.'
+                                    : dryZones.length > 0
                                     ? `${dryZones.map((zone) => zone.name).join(', ')} ${dryZones.length === 1 ? 'is' : 'are'} below the dry threshold and being handled automatically.`
                                     : 'All zones are within their moisture range. No watering needed.'}
                             </p>

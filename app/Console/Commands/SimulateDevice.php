@@ -8,7 +8,9 @@ use App\Models\DeviceSensor;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -71,6 +73,26 @@ class SimulateDevice extends Command
         $cycles = max(1, (int) $this->option('cycles'));
         $interval = max(0, (int) $this->option('interval'));
 
+        try {
+            $this->runCycles($http, $sensors, $moisture, $openValves, $cycles, $interval);
+        } catch (RequestException $exception) {
+            $this->error("The device API refused the request ({$exception->response->status()}): ".($exception->response->json('message') ?? 'no message'));
+
+            return self::FAILURE;
+        }
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * Poll commands, post readings and finish valves, once per cycle.
+     *
+     * @param  Collection<int, DeviceSensor>  $sensors
+     * @param  array<int, float>  $moisture
+     * @param  array<int, array{command: int, remaining: int}>  $openValves
+     */
+    private function runCycles(PendingRequest $http, Collection $sensors, array $moisture, array &$openValves, int $cycles, int $interval): void
+    {
         for ($cycle = 1; $cycle <= $cycles; $cycle++) {
             $this->runCommands($http, $openValves);
 
@@ -97,8 +119,6 @@ class SimulateDevice extends Command
                 sleep($interval);
             }
         }
-
-        return self::SUCCESS;
     }
 
     /**
