@@ -30,6 +30,12 @@ export default function AppLayout({
         }
     }, [flash.success]);
 
+    useEffect(() => {
+        if (flash.error) {
+            toast.error(flash.error);
+        }
+    }, [flash.error]);
+
     const handleOpenChange = (next: boolean) => {
         setOpen(next);
         localStorage.setItem('sidebar', String(next));

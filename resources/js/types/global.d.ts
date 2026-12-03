@@ -14,7 +14,7 @@ declare module '@inertiajs/core' {
             farm: { id: number; name: string; address: string | null } | null;
             /** null when the farm has no device that ever checked in. */
             deviceOnline: boolean | null;
-            flash: { success: string | null; deviceToken: string | null };
+            flash: { success: string | null; error: string | null; deviceToken: string | null };
             errors: Record<string, string>;
             [key: string]: unknown;
         };

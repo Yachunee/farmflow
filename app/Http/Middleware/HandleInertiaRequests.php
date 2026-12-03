@@ -54,6 +54,7 @@ class HandleInertiaRequests extends Middleware
             'deviceOnline' => fn () => $user?->farm_id ? $this->farmDeviceOnline($user->farm_id) : null,
             'flash' => fn () => [
                 'success' => $request->session()->get('success'),
+                'error' => $request->session()->get('error'),
                 'deviceToken' => $request->session()->get('deviceToken'),
             ],
         ];

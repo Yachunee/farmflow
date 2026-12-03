@@ -3,6 +3,7 @@ import devices from '@/routes/devices';
 import farm from '@/routes/farm';
 import type { NavGroup } from '@/types';
 import {
+    CloudSun,
     Cpu,
     Gauge,
     LayoutGrid,
@@ -21,6 +22,7 @@ export const navGroups: NavGroup[] = [
             { title: 'Farm dashboard', short: 'Farm', href: farm.dashboard.url(), icon: LayoutGrid, can: 'farm.view', mobile: 1 },
             { title: 'Zones', href: farm.locations.index.url(), icon: MapPinned, can: 'locations.manage', mobile: 2 },
             { title: 'Crops', href: farm.crops.index.url(), icon: Sprout, can: 'crops.manage', mobile: 3 },
+            { title: 'Weather', href: farm.weather.index.url(), icon: CloudSun, can: 'weather.view' },
             { title: 'Farm profile', href: farm.profile.edit.url(), icon: Tractor, can: 'farm.manage' },
         ],
     },

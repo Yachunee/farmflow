@@ -9,6 +9,7 @@ use App\Http\Controllers\Farm\CropController;
 use App\Http\Controllers\Farm\FarmDashboardController;
 use App\Http\Controllers\Farm\FarmProfileController;
 use App\Http\Controllers\Farm\LocationController;
+use App\Http\Controllers\Farm\WeatherController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +48,11 @@ Route::middleware('auth')->group(function () use ($home) {
         });
 
         Route::resource('locations', LocationController::class)->middleware('permission:locations.manage');
+
+        Route::middleware('permission:weather.view')->group(function () {
+            Route::get('weather', [WeatherController::class, 'index'])->name('weather.index');
+            Route::post('weather/refresh', [WeatherController::class, 'refresh'])->middleware('throttle:6,1')->name('weather.refresh');
+        });
 
         Route::resource('crops', CropController::class)->only(['index', 'store', 'update', 'destroy'])->middleware('permission:crops.manage');
     });
