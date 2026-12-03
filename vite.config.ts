@@ -17,7 +17,8 @@ export default defineConfig({
                 }),
             ],
         }),
-        inertia(),
+        // Client-only app: no SSR entry, and the pages read window/localStorage on first render.
+        inertia({ ssr: false }),
         react({ compiler: true }),
         tailwindcss(),
         wayfinder({

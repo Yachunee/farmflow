@@ -25,6 +25,10 @@ const applyAppearance = (appearance: Appearance) => {
 
 /** Applies the saved theme; the inline script in app.blade.php does the same before first paint. */
 export function initializeTheme() {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
     applyAppearance(savedAppearance());
 
     window
