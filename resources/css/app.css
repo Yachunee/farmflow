@@ -1,0 +1,304 @@
+@import 'tailwindcss';
+
+@plugin 'tailwindcss-animate';
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+    --font-sans:
+        'Poppins', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --radius-xl: calc(var(--radius) + 5px);
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar-background);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+
+    /* Farm palette (FARM FLOW capstone). */
+    --color-forest: #123d29;
+    --color-forest-deep: #092d1d;
+    --color-leaf: #a7d878;
+    --color-leaf-soft: var(--leaf-soft);
+    --color-warning: var(--warning);
+    --color-info: var(--info);
+    --color-dry: var(--dry);
+    --color-good: var(--good);
+    --color-wet: var(--wet);
+}
+
+/* Light: FARM FLOW capstone tokens (assets/css/style.css :root). */
+:root {
+    --radius: 17px;
+
+    --background: #f2f5ec;
+    --foreground: #20382a;
+    --card: #ffffff;
+    --card-foreground: #20382a;
+    --popover: #ffffff;
+    --popover-foreground: #20382a;
+    --primary: #287a43;
+    --primary-foreground: #ffffff;
+    --secondary: #e7f2dc;
+    --secondary-foreground: #123d29;
+    --muted: #eef2e7;
+    --muted-foreground: #788779;
+    --accent: #e7f2dc;
+    --accent-foreground: #123d29;
+    --destructive: #d65c4b;
+    --destructive-foreground: #ffffff;
+    --border: #e5ebdf;
+    --input: #dbe3d3;
+    --ring: #76ae70;
+
+    --leaf-soft: #e7f2dc;
+    --warning: #d99a45;
+    --info: #4b91a3;
+    --dry: #c45c3e;
+    --good: #34804b;
+    --wet: #347e9c;
+
+    --chart-1: #2e7d32;
+    --chart-2: #e39b36;
+    --chart-3: #4b91a3;
+    --chart-4: #a7d878;
+    --chart-5: #c45c3e;
+
+    --sidebar-background: #123d29;
+    --sidebar-foreground: #d4e6d3;
+    --sidebar-primary: #b5e58b;
+    --sidebar-primary-foreground: #092d1d;
+    --sidebar-accent: rgb(255 255 255 / 0.09);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: rgb(255 255 255 / 0.1);
+    --sidebar-ring: #b5e58b;
+
+    --shadow-card: 0 8px 28px rgb(26 63 37 / 0.065);
+    --shadow-card-hover: 0 14px 34px rgb(26 63 37 / 0.12);
+}
+
+/* Dark: capstone html.dark tokens. */
+.dark {
+    --background: #111b14;
+    --foreground: #e4eee3;
+    --card: #1c2a20;
+    --card-foreground: #e4eee3;
+    --popover: #1c2a20;
+    --popover-foreground: #e4eee3;
+    --primary: #58a96a;
+    --primary-foreground: #092d1d;
+    --secondary: #263b2a;
+    --secondary-foreground: #b7e3ad;
+    --muted: #223126;
+    --muted-foreground: #a2b2a3;
+    --accent: #263b2a;
+    --accent-foreground: #b7e3ad;
+    --border: #344538;
+    --input: #3c5740;
+    --ring: #58a96a;
+
+    --leaf-soft: #263b2a;
+    --dry: #e07a5f;
+    --good: #7cc58a;
+    --wet: #6fb3cf;
+
+    --chart-1: #7cc58a;
+    --chart-2: #e8a94f;
+
+    --sidebar-background: #0c2418;
+
+    --shadow-card: 0 8px 28px rgb(0 0 0 / 0.17);
+    --shadow-card-hover: 0 14px 34px rgb(0 0 0 / 0.27);
+}
+
+@layer base {
+    * {
+        @apply border-border;
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, currentColor 25%, transparent)
+            transparent;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+
+    h1,
+    h2,
+    h3 {
+        letter-spacing: -0.02em;
+    }
+
+    /* 16px inputs stop iOS from zooming on focus. */
+    @media (max-width: 767px) {
+        input,
+        select,
+        textarea {
+            font-size: 16px !important;
+        }
+    }
+}
+
+/* Capstone sidebar: forest gradient with a soft glow top-right. */
+[data-sidebar='sidebar'] {
+    background:
+        radial-gradient(
+            ellipse at 100% 0%,
+            rgb(114 177 99 / 0.15),
+            transparent 38%
+        ),
+        linear-gradient(165deg, #123d29 0%, #0c3523 52%, #09291c 100%);
+}
+
+.dark [data-sidebar='sidebar'] {
+    background:
+        radial-gradient(
+            ellipse at 100% 0%,
+            rgb(114 177 99 / 0.1),
+            transparent 38%
+        ),
+        linear-gradient(165deg, #0f3121 0%, #0a2a1c 52%, #071f15 100%);
+}
+
+/* Active nav: capstone leaf gradient with inset bar. */
+[data-sidebar='menu-button'][data-active='true'] {
+    background: linear-gradient(
+        100deg,
+        rgb(173 221 139 / 0.22),
+        rgb(173 221 139 / 0.07)
+    );
+    box-shadow: inset 3px 0 #b5e58b;
+    color: #ffffff;
+}
+
+[data-sidebar='menu-button'][data-active='true'] svg {
+    color: #c9f3a5;
+}
+
+@utility shadow-card {
+    box-shadow: var(--shadow-card);
+}
+
+@utility scroll-fade {
+    mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        #000 12px,
+        #000 calc(100% - 12px),
+        transparent
+    );
+}
+
+@utility scrollbar-none {
+    scrollbar-width: none;
+}
+
+@utility pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Metric card top stripe. */
+@utility metric-stripe {
+    position: relative;
+    overflow: hidden;
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 4px;
+        background: linear-gradient(90deg, #327e49, #a8d77e);
+    }
+}
+
+/* Moisture bar fill. */
+@utility bar-moisture {
+    background: linear-gradient(90deg, #a6d778, #36834c);
+}
+
+/* Botanical login background. */
+@utility bg-botanical {
+    background:
+        radial-gradient(
+            circle at 15% 20%,
+            rgb(76 190 104 / 0.32),
+            transparent 40%
+        ),
+        radial-gradient(
+            circle at 85% 80%,
+            rgb(185 244 126 / 0.14),
+            transparent 45%
+        ),
+        linear-gradient(125deg, #041f17 0%, #075536 48%, #0c7846 100%);
+}
+
+@utility btn-botanical {
+    background: linear-gradient(110deg, #075c37, #168b4d, #73b943);
+}
+
+/* Capstone ffRise load cascade. */
+@keyframes ff-rise {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .rise > * {
+        animation: ff-rise 0.45s cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+    .rise > *:nth-child(2) {
+        animation-delay: 0.07s;
+    }
+    .rise > *:nth-child(3) {
+        animation-delay: 0.14s;
+    }
+    .rise > *:nth-child(4) {
+        animation-delay: 0.21s;
+    }
+    .rise > *:nth-child(n + 5) {
+        animation-delay: 0.28s;
+    }
+}
