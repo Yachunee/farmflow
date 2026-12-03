@@ -161,4 +161,12 @@ class FarmLocation extends Model
     {
         return $this->hasMany(IrrigationRecommendation::class, 'location_id');
     }
+
+    /**
+     * @return HasMany<DeviceCommand, $this>
+     */
+    public function commands(): HasMany
+    {
+        return $this->hasMany(DeviceCommand::class, 'location_id');
+    }
 }

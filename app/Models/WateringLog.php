@@ -15,6 +15,16 @@ class WateringLog extends Model
     /** @use HasFactory<WateringLogFactory> */
     use HasFactory;
 
+    public const STATUS_RUNNING = 'running';
+
+    public const STATUS_COMPLETED = 'completed';
+
+    /** Closed early by a valve_close command or the wet threshold. */
+    public const STATUS_STOPPED = 'stopped';
+
+    /** The device never reported completion; closed by housekeeping. */
+    public const STATUS_TIMED_OUT = 'timed_out';
+
     /**
      * @return array<string, string>
      */
@@ -41,5 +51,13 @@ class WateringLog extends Model
     public function device(): BelongsTo
     {
         return $this->belongsTo(Device::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function triggeredBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'triggered_by');
     }
 }

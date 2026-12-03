@@ -1,0 +1,210 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\IrrigationMode;
+use App\Models\Device;
+use App\Models\DeviceCommand;
+use App\Models\FarmLocation;
+use App\Models\User;
+use App\Models\WateringLog;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Valve command and watering-log lifecycle: open/close commands go to the ESP32,
+ * a log opens when the device confirms the valve opened and closes when it reports done.
+ */
+class WateringService
+{
+    /** Minutes a pending command waits for the device to poll before it expires. */
+    public const COMMAND_TTL_MINUTES = 5;
+
+    /** Extra seconds past the requested duration before a silent run is closed as timed out. */
+    public const TIMEOUT_GRACE_SECONDS = 300;
+
+    /**
+     * The ESP32 that drives this zone's valve: the device its sensors are wired to, else the farm's first device.
+     */
+    public function controllerFor(FarmLocation $location): ?Device
+    {
+        return $location->sensors()->with('device')->get()->pluck('device')->filter()->first()
+            ?? $location->farm?->devices()->first();
+    }
+
+    /**
+     * Valve channel on the device for this zone (the zone's first sensor channel on that device).
+     */
+    public function channelFor(FarmLocation $location, Device $device): ?int
+    {
+        return $location->sensors()->where('device_id', $device->id)->orderBy('channel_number')->value('channel_number');
+    }
+
+    /**
+     * True while the zone is watering or a valve-open command is still on its way.
+     */
+    public function isBusy(FarmLocation $location): bool
+    {
+        return $this->runningLog($location) !== null
+            || $location->commands()
+                ->where('command_type', DeviceCommand::TYPE_VALVE_OPEN)
+                ->whereIn('status', DeviceCommand::OPEN_STATUSES)
+                ->where(fn ($query) => $query->where('status', DeviceCommand::STATUS_ACKNOWLEDGED)->orWhere('expires_at', '>', now()))
+                ->exists();
+    }
+
+    public function runningLog(FarmLocation $location): ?WateringLog
+    {
+        return $location->wateringLogs()->whereNull('end_time')->latest('start_time')->first();
+    }
+
+    /**
+     * Queue a valve-open command. Returns null when the zone has no controller.
+     */
+    public function open(FarmLocation $location, int $durationSeconds, IrrigationMode $mode, ?User $user = null, ?string $reason = null): ?DeviceCommand
+    {
+        $device = $this->controllerFor($location);
+
+        if ($device === null) {
+            return null;
+        }
+
+        return DeviceCommand::create([
+            'device_id' => $device->id,
+            'location_id' => $location->id,
+            'issued_by' => $user?->id,
+            'command_type' => DeviceCommand::TYPE_VALVE_OPEN,
+            'payload' => array_filter([
+                'duration_seconds' => $durationSeconds,
+                'mode' => $mode->value,
+                'reason' => $reason,
+            ], fn ($value) => $value !== null),
+            'status' => DeviceCommand::STATUS_PENDING,
+            'expires_at' => now()->addMinutes(self::COMMAND_TTL_MINUTES),
+        ]);
+    }
+
+    /**
+     * Queue a valve-close command and cancel any valve-open still waiting for the device.
+     */
+    public function close(FarmLocation $location, ?User $user = null, ?string $reason = null): ?DeviceCommand
+    {
+        $device = $this->controllerFor($location);
+
+        if ($device === null) {
+            return null;
+        }
+
+        $location->commands()
+            ->where('command_type', DeviceCommand::TYPE_VALVE_OPEN)
+            ->where('status', DeviceCommand::STATUS_PENDING)
+            ->update(['status' => DeviceCommand::STATUS_EXPIRED]);
+
+        return DeviceCommand::create([
+            'device_id' => $device->id,
+            'location_id' => $location->id,
+            'issued_by' => $user?->id,
+            'command_type' => DeviceCommand::TYPE_VALVE_CLOSE,
+            'payload' => array_filter(['reason' => $reason]),
+            'status' => DeviceCommand::STATUS_PENDING,
+            'expires_at' => now()->addMinutes(self::COMMAND_TTL_MINUTES),
+        ]);
+    }
+
+    /**
+     * Apply a status the device reported. Repeated or late reports for a finished command are ignored.
+     */
+    public function acknowledge(DeviceCommand $command, string $status, ?string $message = null): void
+    {
+        if (in_array($command->status, [DeviceCommand::STATUS_COMPLETED, DeviceCommand::STATUS_FAILED], true)) {
+            return;
+        }
+
+        DB::transaction(function () use ($command, $status, $message) {
+            $location = $command->location;
+            $isOpen = $command->command_type === DeviceCommand::TYPE_VALVE_OPEN;
+
+            $command->acknowledged_at ??= now();
+            $command->status = $status;
+
+            if ($status === DeviceCommand::STATUS_FAILED) {
+                $command->completed_at = now();
+                $command->payload = [...($command->payload ?? []), 'error' => $message ?? 'Device reported a failure.'];
+                $command->save();
+
+                if ($isOpen && $location !== null && ($log = $this->runningLog($location))) {
+                    $this->closeLog($log, WateringLog::STATUS_STOPPED);
+                }
+
+                return;
+            }
+
+            if ($status === DeviceCommand::STATUS_COMPLETED) {
+                $command->completed_at = now();
+            }
+
+            $command->save();
+
+            if ($location === null) {
+                return;
+            }
+
+            if ($isOpen) {
+                $log = $this->runningLog($location) ?? $this->startLog($command, $location);
+
+                if ($status === DeviceCommand::STATUS_COMPLETED) {
+                    $this->closeLog($log, WateringLog::STATUS_COMPLETED);
+                }
+            } elseif ($status === DeviceCommand::STATUS_COMPLETED && ($log = $this->runningLog($location))) {
+                $this->closeLog($log, WateringLog::STATUS_STOPPED);
+            }
+        });
+    }
+
+    /**
+     * Expire commands the device never fetched and close runs the device never reported finished.
+     *
+     * @return array{expired: int, timed_out: int}
+     */
+    public function housekeep(): array
+    {
+        $expired = DeviceCommand::whereIn('status', [DeviceCommand::STATUS_PENDING, DeviceCommand::STATUS_SENT])
+            ->where('expires_at', '<=', now())
+            ->update(['status' => DeviceCommand::STATUS_EXPIRED]);
+
+        $timedOut = 0;
+
+        WateringLog::whereNull('end_time')->with('location.irrigationSetting')->each(function (WateringLog $log) use (&$timedOut) {
+            $limit = $log->location?->irrigationSetting->max_runtime_seconds ?? 600;
+
+            if ($log->start_time->addSeconds($limit + self::TIMEOUT_GRACE_SECONDS)->isPast()) {
+                $this->closeLog($log, WateringLog::STATUS_TIMED_OUT, $log->start_time->addSeconds($limit));
+                $timedOut++;
+            }
+        });
+
+        return ['expired' => $expired, 'timed_out' => $timedOut];
+    }
+
+    private function startLog(DeviceCommand $command, FarmLocation $location): WateringLog
+    {
+        return $location->wateringLogs()->create([
+            'device_id' => $command->device_id,
+            'triggered_by' => $command->issued_by,
+            'start_time' => $command->acknowledged_at ?? now(),
+            'mode' => $command->payload['mode'] ?? $location->irrigation_mode->value,
+            'status' => WateringLog::STATUS_RUNNING,
+        ]);
+    }
+
+    private function closeLog(WateringLog $log, string $status, ?\DateTimeInterface $endedAt = null): void
+    {
+        $end = $endedAt ?? now();
+        $minutes = abs($log->start_time->diffInSeconds($end)) / 60;
+
+        $log->update([
+            'end_time' => $end,
+            'status' => $status,
+            'water_volume_liters' => round($minutes * (float) config('farmflow.flow_rate_lpm'), 2),
+        ]);
+    }
+}

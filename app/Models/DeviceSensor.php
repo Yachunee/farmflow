@@ -32,6 +32,21 @@ class DeviceSensor extends Model
     }
 
     /**
+     * Raw capacitive ADC value to 0-100 % using this channel's calibration (dry reads higher than wet).
+     * Null when the channel is not calibrated.
+     */
+    public function moisturePercent(int $raw): ?float
+    {
+        if ($this->calibration_dry === null || $this->calibration_wet === null || $this->calibration_dry === $this->calibration_wet) {
+            return null;
+        }
+
+        $percent = ($this->calibration_dry - $raw) / ($this->calibration_dry - $this->calibration_wet) * 100;
+
+        return round(max(0, min(100, $percent)), 2);
+    }
+
+    /**
      * @return BelongsTo<Device, $this>
      */
     public function device(): BelongsTo

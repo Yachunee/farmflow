@@ -15,6 +15,17 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | Irrigation
+    |--------------------------------------------------------------------------
+    |
+    | Drip-line flow per zone valve, used to estimate liters per watering run.
+    |
+    */
+
+    'flow_rate_lpm' => (float) env('FARMFLOW_FLOW_RATE_LPM', 8),
+
     'seed_users' => [
         User::ROLE_SYSTEM_ADMIN => [
             'name' => env('SYSADMIN_NAME', 'System Administrator'),
