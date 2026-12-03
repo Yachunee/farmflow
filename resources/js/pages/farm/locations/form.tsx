@@ -6,6 +6,7 @@ import { Page } from '@/components/page-header';
 import { SectionCard } from '@/components/section-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import farm from '@/routes/farm';
 
@@ -25,6 +26,7 @@ type LocationForm = {
     dry_threshold: number | null;
     wet_threshold: number | null;
     max_runtime_seconds: number | null;
+    weather_aware: boolean;
 };
 
 const stages = ['Seedling', 'Vegetative', 'Flowering', 'Fruiting', 'Harvest'];
@@ -51,6 +53,7 @@ export default function LocationFormPage({
         dry_threshold: String(location?.dry_threshold ?? 40),
         wet_threshold: String(location?.wet_threshold ?? 60),
         max_runtime_seconds: String(location?.max_runtime_seconds ?? 600),
+        weather_aware: location?.weather_aware ?? true,
     });
 
     /** Picking a crop pre-fills its default thresholds. */
@@ -164,6 +167,19 @@ export default function LocationFormPage({
                         <Field label="Max pump runtime (s)" htmlFor="max_runtime_seconds" error={form.errors.max_runtime_seconds} hint="Safety cut-off per watering.">
                             <Input id="max_runtime_seconds" type="number" min={30} max={3600} value={form.data.max_runtime_seconds} onChange={(event) => form.setData('max_runtime_seconds', event.target.value)} />
                         </Field>
+                    </div>
+                    <div className="mt-4 flex items-start gap-3 rounded-[12px] border p-3">
+                        <Switch
+                            id="weather_aware"
+                            checked={form.data.weather_aware}
+                            onCheckedChange={(checked) => form.setData('weather_aware', checked)}
+                        />
+                        <label htmlFor="weather_aware" className="text-[13px]">
+                            <span className="font-semibold">Weather-aware watering</span>
+                            <span className="block text-[12px] text-muted-foreground">
+                                Hold automatic and scheduled runs when the forecast expects rain in the next 12 hours.
+                            </span>
+                        </label>
                     </div>
                 </SectionCard>
 

@@ -9,6 +9,9 @@ use App\Http\Controllers\Farm\CropController;
 use App\Http\Controllers\Farm\FarmDashboardController;
 use App\Http\Controllers\Farm\FarmProfileController;
 use App\Http\Controllers\Farm\LocationController;
+use App\Http\Controllers\Farm\RecommendationController;
+use App\Http\Controllers\Farm\WateringController;
+use App\Http\Controllers\Farm\WateringScheduleController;
 use App\Http\Controllers\Farm\WeatherController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +51,19 @@ Route::middleware('auth')->group(function () use ($home) {
         });
 
         Route::resource('locations', LocationController::class)->middleware('permission:locations.manage');
+
+        Route::middleware('permission:irrigation.manual')->group(function () {
+            Route::post('locations/{location}/watering', [WateringController::class, 'start'])->name('locations.watering.start');
+            Route::delete('locations/{location}/watering', [WateringController::class, 'stop'])->name('locations.watering.stop');
+        });
+
+        Route::resource('locations.schedules', WateringScheduleController::class)
+            ->only(['store', 'update', 'destroy'])
+            ->middleware('permission:schedules.manage');
+
+        Route::put('recommendations/{recommendation}', [RecommendationController::class, 'update'])
+            ->middleware('permission:irrigation.manage')
+            ->name('recommendations.update');
 
         Route::middleware('permission:weather.view')->group(function () {
             Route::get('weather', [WeatherController::class, 'index'])->name('weather.index');

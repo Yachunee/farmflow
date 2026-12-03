@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['location_id', 'start_time', 'duration_seconds', 'days_of_week', 'enabled'])]
+#[Fillable(['location_id', 'start_time', 'duration_seconds', 'days_of_week', 'enabled', 'last_run_at'])]
 class WateringSchedule extends Model
 {
     /** @use HasFactory<WateringScheduleFactory> */
@@ -22,6 +22,7 @@ class WateringSchedule extends Model
         return [
             'days_of_week' => 'array',
             'enabled' => 'boolean',
+            'last_run_at' => 'datetime',
         ];
     }
 

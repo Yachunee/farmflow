@@ -7,7 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StoreReadingsRequest;
 use App\Models\Device;
 use App\Models\DeviceSensor;
+use App\Models\FarmLocation;
 use App\Models\SensorReading;
+use App\Services\IrrigationEngine;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -16,7 +18,7 @@ class DeviceReadingController extends Controller
     /**
      * Store a batch of channel readings from the ESP32, converting raw ADC moisture with the channel calibration.
      */
-    public function store(StoreReadingsRequest $request): JsonResponse
+    public function store(StoreReadingsRequest $request, IrrigationEngine $engine): JsonResponse
     {
         /** @var Device $device */
         $device = $request->attributes->get('device');
@@ -27,6 +29,11 @@ class DeviceReadingController extends Controller
             ->filter();
 
         DB::transaction(fn () => $rows->each(fn (array $row) => SensorReading::create($row)));
+
+        // React to fresh soil data straight away (e.g. close a valve at the wet threshold) instead of waiting for the next tick.
+        FarmLocation::whereIn('id', $sensors->pluck('location_id')->filter()->unique())
+            ->get()
+            ->each(fn (FarmLocation $location) => $engine->evaluate($location));
 
         return response()->json(['stored' => $rows->count()], 201);
     }

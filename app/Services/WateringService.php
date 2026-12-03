@@ -22,6 +22,23 @@ class WateringService
     /** Extra seconds past the requested duration before a silent run is closed as timed out. */
     public const TIMEOUT_GRACE_SECONDS = 300;
 
+    /** What started a watering run (watering_logs.trigger). */
+    public const TRIGGER_AUTO = 'auto';
+
+    public const TRIGGER_SCHEDULE = 'schedule';
+
+    public const TRIGGER_MANUAL = 'manual';
+
+    public const TRIGGER_RECOMMENDATION = 'recommendation';
+
+    /**
+     * Estimated liters for a run of this length at the configured drip-line flow rate.
+     */
+    public function litersFor(int $seconds): float
+    {
+        return round($seconds / 60 * (float) config('farmflow.flow_rate_lpm'), 2);
+    }
+
     /**
      * The ESP32 that drives this zone's valve: the device its sensors are wired to, else the farm's first device.
      */
@@ -60,7 +77,7 @@ class WateringService
     /**
      * Queue a valve-open command. Returns null when the zone has no controller.
      */
-    public function open(FarmLocation $location, int $durationSeconds, IrrigationMode $mode, ?User $user = null, ?string $reason = null): ?DeviceCommand
+    public function open(FarmLocation $location, int $durationSeconds, IrrigationMode $mode, ?User $user = null, ?string $reason = null, string $trigger = self::TRIGGER_MANUAL): ?DeviceCommand
     {
         $device = $this->controllerFor($location);
 
@@ -76,6 +93,7 @@ class WateringService
             'payload' => array_filter([
                 'duration_seconds' => $durationSeconds,
                 'mode' => $mode->value,
+                'trigger' => $trigger,
                 'reason' => $reason,
             ], fn ($value) => $value !== null),
             'status' => DeviceCommand::STATUS_PENDING,
@@ -192,6 +210,7 @@ class WateringService
             'triggered_by' => $command->issued_by,
             'start_time' => $command->acknowledged_at ?? now(),
             'mode' => $command->payload['mode'] ?? $location->irrigation_mode->value,
+            'trigger' => $command->payload['trigger'] ?? self::TRIGGER_MANUAL,
             'status' => WateringLog::STATUS_RUNNING,
         ]);
     }
@@ -199,12 +218,11 @@ class WateringService
     private function closeLog(WateringLog $log, string $status, ?\DateTimeInterface $endedAt = null): void
     {
         $end = $endedAt ?? now();
-        $minutes = abs($log->start_time->diffInSeconds($end)) / 60;
 
         $log->update([
             'end_time' => $end,
             'status' => $status,
-            'water_volume_liters' => round($minutes * (float) config('farmflow.flow_rate_lpm'), 2),
+            'water_volume_liters' => $this->litersFor((int) abs($log->start_time->diffInSeconds($end))),
         ]);
     }
 }

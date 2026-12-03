@@ -1,4 +1,15 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
+
+import {
+    RecommendationList,
+    ScheduleManager,
+    triggerLabel,
+    WateringControl,
+    type Recommendation,
+    type Schedule,
+    type WateringControlState,
+} from '@/components/irrigation';
+import { RainDelayNotice, type WeatherOutlook } from '@/components/weather';
 import { Droplets, Pencil, Thermometer, Timer, Trash2 } from 'lucide-react';
 
 import { TrendChart } from '@/components/charts';
@@ -18,10 +29,28 @@ type Props = {
     sensors: { id: number; device: string; channel: number; type: string; active: boolean }[];
     readings: { time: string; moisture: number | null; temperature: number | null }[];
     cropHistory: { id: number; crop: string; planting_date: string | null; growth_stage: string | null; active: boolean }[];
-    wateringLogs: { id: number; start_time: string; end_time: string | null; mode: string; status: string }[];
+    wateringLogs: { id: number; start_time: string; end_time: string | null; mode: string; trigger: string | null; status: string; liters: number | null; by: string | null }[];
+    control: WateringControlState;
+    outlook: WeatherOutlook;
+    timezone: string;
+    schedules: Schedule[];
+    recommendations: Recommendation[];
 };
 
-export default function LocationShow({ zone, location, sensors, readings, cropHistory, wateringLogs }: Props) {
+export default function LocationShow({
+    zone,
+    location,
+    sensors,
+    readings,
+    cropHistory,
+    wateringLogs,
+    control,
+    outlook,
+    timezone,
+    schedules,
+    recommendations,
+}: Props) {
+    const { can } = usePage().props.auth;
     const remove = () => {
         if (window.confirm(`Delete ${zone.name}? Its readings, crop history and watering logs are removed too.`)) {
             router.delete(farm.locations.destroy.url(zone.id));
@@ -70,6 +99,32 @@ export default function LocationShow({ zone, location, sensors, readings, cropHi
                 />
                 <StatCard label="Irrigation mode" value={zone.irrigation_mode.toUpperCase()} icon={Timer} hint={zone.crop ?? 'No crop'} />
             </StatGrid>
+
+            <div className="grid gap-5 md:gap-6 xl:grid-cols-2">
+                <SectionCard title="Watering" description="Open the valve by hand. Automatic mode also stops at the wet threshold.">
+                    <div className="flex flex-col gap-4">
+                        {control.weather_aware && <RainDelayNotice outlook={outlook} />}
+                        {can['irrigation.manual'] ? (
+                            <WateringControl zoneId={zone.id} control={control} outlook={outlook} />
+                        ) : (
+                            <p className="text-sm text-muted-foreground">{control.busy ? 'Watering now.' : 'Not watering.'}</p>
+                        )}
+                    </div>
+                </SectionCard>
+                <SectionCard title="Recommendations" description="What the system decided for this zone, and why.">
+                    {recommendations.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">No recommendations yet.</p>
+                    ) : (
+                        <RecommendationList items={recommendations} canAct={Boolean(can['irrigation.manage'])} />
+                    )}
+                </SectionCard>
+            </div>
+
+            {can['schedules.manage'] && (
+                <SectionCard title="Watering schedules" description={`Fixed start times in the farm's timezone (${timezone}).`}>
+                    <ScheduleManager zoneId={zone.id} schedules={schedules} timezone={timezone} />
+                </SectionCard>
+            )}
 
             <div className="grid gap-5 md:gap-6 xl:grid-cols-2">
                 <SectionCard title="Soil moisture, 48 hours">
@@ -131,7 +186,9 @@ export default function LocationShow({ zone, location, sensors, readings, cropHi
                     ) : (
                         wateringLogs.map((log) => (
                             <InfoRow key={log.id} label={dateTime(log.start_time)}>
-                                {log.mode} · {log.status}
+                                {triggerLabel[log.trigger ?? ''] ?? log.mode} · {log.status.replace('_', ' ')}
+                                {log.liters !== null && ` · ${Math.round(log.liters)} L`}
+                                {log.by && ` · ${log.by}`}
                             </InfoRow>
                         ))
                     )}

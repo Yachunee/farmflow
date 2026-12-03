@@ -39,6 +39,7 @@ class LocationRequest extends FormRequest
             'dry_threshold' => ['required', 'numeric', 'between:0,100'],
             'wet_threshold' => ['required', 'numeric', 'between:0,100', 'gt:dry_threshold'],
             'max_runtime_seconds' => ['required', 'integer', 'between:30,3600'],
+            'weather_aware' => ['boolean'],
         ];
     }
 }

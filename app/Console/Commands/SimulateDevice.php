@@ -63,7 +63,7 @@ class SimulateDevice extends Command
 
         $sensors = $device->sensors()->where('is_active', true)->with('latestReading')->get();
         $moisture = $sensors->mapWithKeys(fn (DeviceSensor $sensor) => [
-            $sensor->channel_number => (float) ($this->option('moisture') ?? $sensor->latestReading?->moisture_value ?? 45),
+            $sensor->channel_number => (float) ($this->option('moisture') ?? $sensor->latestReading->moisture_value ?? 45),
         ])->all();
 
         /** @var array<int, array{command: int, remaining: int}> $openValves channel => running valve-open */
@@ -103,6 +103,8 @@ class SimulateDevice extends Command
 
     /**
      * @param  array<int, array{command: int, remaining: int}>  $openValves
+     *
+     * @param-out array<int, array{command: int, remaining: int}>  $openValves
      */
     private function runCommands(PendingRequest $http, array &$openValves): void
     {
@@ -118,7 +120,7 @@ class SimulateDevice extends Command
             $http->post("commands/{$command['id']}/ack", ['status' => 'acknowledged'])->throw();
 
             if ($command['type'] === 'valve_open') {
-                $openValves[$channel] = ['command' => $command['id'], 'remaining' => (int) ($command['payload']['duration_seconds'] ?? 300)];
+                $openValves[(int) $channel] = ['command' => (int) $command['id'], 'remaining' => (int) ($command['payload']['duration_seconds'] ?? 300)];
                 $this->info("valve {$channel} OPEN for {$openValves[$channel]['remaining']}s (command {$command['id']})");
             } else {
                 if (isset($openValves[$channel])) {
@@ -135,6 +137,8 @@ class SimulateDevice extends Command
      * Count down open valves; report completion when their run time is up.
      *
      * @param  array<int, array{command: int, remaining: int}>  $openValves
+     *
+     * @param-out array<int, array{command: int, remaining: int}>  $openValves
      */
     private function finishValves(PendingRequest $http, array &$openValves, int $interval): void
     {

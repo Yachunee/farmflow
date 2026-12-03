@@ -11,7 +11,10 @@ import {
 } from 'lucide-react';
 
 /** WMO weather interpretation code (Open-Meteo `weather_code`) to a label and icon. */
-export function weatherCondition(code: number | null): { label: string; icon: LucideIcon } {
+export function weatherCondition(code: number | null): {
+    label: string;
+    icon: LucideIcon;
+} {
     if (code === null) {
         return { label: 'No data', icon: Cloud };
     }
@@ -30,13 +33,21 @@ export function weatherCondition(code: number | null): { label: string; icon: Lu
 }
 
 export function celsius(value: number | null | undefined): string {
-    return value === null || value === undefined ? '—' : `${Math.round(value)}°C`;
+    return value === null || value === undefined
+        ? '—'
+        : `${Math.round(value)}°C`;
 }
 
 export function millimeters(value: number | null | undefined): string {
-    return value === null || value === undefined ? '—' : `${value.toFixed(1)} mm`;
+    return value === null || value === undefined
+        ? '—'
+        : `${value.toFixed(1)} mm`;
 }
 
 export function weekday(date: string): string {
-    return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+    });
 }

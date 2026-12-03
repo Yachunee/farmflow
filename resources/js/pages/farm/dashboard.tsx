@@ -1,7 +1,9 @@
-import { Link } from '@inertiajs/react';
-import { CloudSun, Cpu, Droplets, Gauge, MapPinned, TriangleAlert } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { CloudSun, Cpu, Droplets, Gauge, MapPinned, TriangleAlert, WifiOff } from 'lucide-react';
 
 import { TrendChart } from '@/components/charts';
+import { RecommendationList, type Recommendation } from '@/components/irrigation';
+import { CurrentConditions, RainDelayNotice, WeatherWarnings, type WeatherOutlook, type WeatherWarning } from '@/components/weather';
 import { Page } from '@/components/page-header';
 import { InfoRow, SectionCard } from '@/components/section-card';
 import { StatCard, StatGrid } from '@/components/stat-card';
@@ -24,9 +26,18 @@ type Props = {
     zones: ZoneSummary[];
     moistureTrend: Record<string, string | number>[];
     device: { code: string; name: string; online: boolean; last_seen_at: string | null; firmware_version: string | null } | null;
+    weather: {
+        hasCoordinates: boolean;
+        current: { temperature: number | null; humidity: number | null; code: number | null } | null;
+        outlook: WeatherOutlook;
+        warnings: WeatherWarning[];
+    };
+    recommendations: Recommendation[];
+    failedCommands: { id: number; zone: string | null; type: string; error: string; at: string }[];
 };
 
-export default function FarmDashboard({ stats, zones, moistureTrend, device }: Props) {
+export default function FarmDashboard({ stats, zones, moistureTrend, device, weather, recommendations, failedCommands }: Props) {
+    const { can } = usePage().props.auth;
     const dryZones = zones.filter((zone) => zone.status === 'dry');
 
     return (
@@ -42,6 +53,20 @@ export default function FarmDashboard({ stats, zones, moistureTrend, device }: P
                 </Button>
             }
         >
+            {device && !device.online && (
+                <p className="flex items-start gap-2 rounded-[12px] border-l-4 border-warning bg-warning/10 p-3 text-sm" role="status">
+                    <WifiOff className="mt-0.5 size-4 shrink-0 text-warning" />
+                    The ESP32 controller has been offline since {dateTime(device.last_seen_at)}. Automatic watering cannot reach the valves.
+                </p>
+            )}
+            {failedCommands.map((command) => (
+                <p key={command.id} className="flex items-start gap-2 rounded-[12px] border-l-4 border-destructive bg-destructive/10 p-3 text-sm" role="alert">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" />
+                    {command.zone ?? 'A zone'}: valve command failed ({command.error}) {timeAgo(command.at)}.
+                </p>
+            ))}
+            <WeatherWarnings warnings={weather.warnings} />
+
             <StatGrid>
                 <StatCard label="Average soil moisture" value={percent(stats.averageMoisture)} icon={Droplets} hint="Latest reading per zone" />
                 <StatCard label="Monitoring zones" value={stats.zones} icon={MapPinned} hint={stats.dryZones ? `${stats.dryZones} need water` : 'All zones in range'} />
@@ -72,20 +97,14 @@ export default function FarmDashboard({ stats, zones, moistureTrend, device }: P
                 </SectionCard>
 
                 <div className="flex flex-col gap-5 md:gap-6">
-                    <SectionCard title="System recommendation">
-                        {dryZones.length > 0 ? (
-                            <div className="rounded-[12px] border-l-4 border-[#69a94e] bg-[linear-gradient(110deg,#f0f7e9,#f8faf2)] p-4 dark:bg-[linear-gradient(110deg,#223126,#1c2a20)]">
-                                <p className="flex items-center gap-2 text-sm font-bold">
-                                    <TriangleAlert className="size-4 text-warning" />
-                                    Water {dryZones.map((zone) => zone.name).join(', ')}
-                                </p>
-                                <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-                                    Moisture is below the dry threshold. Weather-aware recommendations arrive with the irrigation module.
-                                </p>
-                            </div>
+                    <SectionCard title="System recommendations" description="Weather-aware decisions waiting for you.">
+                        {recommendations.length > 0 ? (
+                            <RecommendationList items={recommendations} showZone canAct={Boolean(can['irrigation.manage'])} />
                         ) : (
                             <p className="rounded-[12px] border-l-4 border-[#69a94e] bg-leaf-soft p-4 text-sm">
-                                All zones are within their moisture range. No watering needed.
+                                {dryZones.length > 0
+                                    ? `${dryZones.map((zone) => zone.name).join(', ')} ${dryZones.length === 1 ? 'is' : 'are'} below the dry threshold and being handled automatically.`
+                                    : 'All zones are within their moisture range. No watering needed.'}
                             </p>
                         )}
                     </SectionCard>
@@ -104,11 +123,29 @@ export default function FarmDashboard({ stats, zones, moistureTrend, device }: P
                         )}
                     </SectionCard>
 
-                    <SectionCard title="Weather">
-                        <p className="flex items-center gap-3 text-sm text-muted-foreground">
-                            <CloudSun className="size-8 text-info" />
-                            Open-Meteo forecast and rainfall are planned for Phase 4.
-                        </p>
+                    <SectionCard
+                        title="Weather"
+                        action={
+                            can['weather.view'] && (
+                                <Button asChild variant="ghost" size="sm">
+                                    <Link href={farm.weather.index()}>Forecast</Link>
+                                </Button>
+                            )
+                        }
+                    >
+                        {!weather.hasCoordinates ? (
+                            <p className="flex items-center gap-3 text-sm text-muted-foreground">
+                                <CloudSun className="size-8 text-info" />
+                                Add your farm's coordinates on the farm profile to get the forecast.
+                            </p>
+                        ) : (
+                            <div className="flex flex-col gap-3">
+                                {weather.current && (
+                                    <CurrentConditions code={weather.current.code} temperature={weather.current.temperature} humidity={weather.current.humidity} />
+                                )}
+                                <RainDelayNotice outlook={weather.outlook} />
+                            </div>
+                        )}
                     </SectionCard>
                 </div>
             </div>

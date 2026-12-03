@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['location_id', 'device_id', 'triggered_by', 'start_time', 'end_time', 'mode', 'status', 'water_volume_liters'])]
+#[Fillable(['location_id', 'device_id', 'triggered_by', 'start_time', 'end_time', 'mode', 'trigger', 'status', 'water_volume_liters'])]
 class WateringLog extends Model
 {
     /** @use HasFactory<WateringLogFactory> */

@@ -7,6 +7,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Farm\LocationRequest;
 use App\Models\Crop;
 use App\Models\FarmLocation;
+use App\Models\IrrigationRecommendation;
+use App\Models\WateringSchedule;
+use App\Services\WateringService;
+use App\Services\WeatherService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -54,14 +58,36 @@ class LocationController extends Controller
         return to_route('farm.locations.show', $location)->with('success', "{$location->name} created.");
     }
 
-    public function show(FarmLocation $location): Response
+    public function show(FarmLocation $location, WateringService $watering, WeatherService $weather): Response
     {
         Gate::authorize('view', $location);
 
-        $location->load(['activeCrop.crop', 'irrigationSetting', 'sensors.latestReading', 'sensors.device:id,device_code']);
+        $location->load(['farm', 'activeCrop.crop', 'irrigationSetting', 'sensors.latestReading', 'sensors.device:id,device_code,last_seen_at']);
+        $controller = $watering->controllerFor($location);
 
         return Inertia::render('farm/locations/show', [
             'zone' => $location->summary(),
+            'control' => [
+                'busy' => $watering->isBusy($location),
+                'running_since' => $watering->runningLog($location)?->start_time->toIso8601String(),
+                'has_controller' => $controller !== null,
+                'controller_online' => $controller?->isOnline() ?? false,
+                'weather_aware' => $location->irrigationSetting->weather_aware ?? true,
+                'max_minutes' => (int) ceil(($location->irrigationSetting->max_runtime_seconds ?? 600) / 60),
+            ],
+            'outlook' => $weather->outlook($location->farm),
+            'timezone' => $location->farm->timezone,
+            'schedules' => $location->wateringSchedules()->orderBy('start_time')->get()
+                ->map(fn (WateringSchedule $schedule) => [
+                    'id' => $schedule->id,
+                    'start_time' => substr($schedule->start_time, 0, 5),
+                    'duration_minutes' => intdiv($schedule->duration_seconds, 60),
+                    'days_of_week' => $schedule->days_of_week,
+                    'enabled' => $schedule->enabled,
+                    'last_run_at' => $schedule->last_run_at?->toIso8601String(),
+                ]),
+            'recommendations' => $location->recommendations()->latest()->limit(6)->get()
+                ->map(fn (IrrigationRecommendation $recommendation) => $recommendation->present()),
             'location' => $location->only(['latitude', 'longitude']),
             'sensors' => $location->sensors->map(fn ($sensor) => [
                 'id' => $sensor->id,
@@ -87,13 +113,16 @@ class LocationController extends Controller
                     'growth_stage' => $planting->growth_stage,
                     'active' => $planting->is_active,
                 ]),
-            'wateringLogs' => $location->wateringLogs()->latest('start_time')->limit(10)->get()
+            'wateringLogs' => $location->wateringLogs()->with('triggeredBy:id,name')->latest('start_time')->limit(10)->get()
                 ->map(fn ($log) => [
                     'id' => $log->id,
                     'start_time' => $log->start_time->toIso8601String(),
                     'end_time' => $log->end_time?->toIso8601String(),
                     'mode' => $log->mode->label(),
+                    'trigger' => $log->trigger,
                     'status' => $log->status,
+                    'liters' => $log->water_volume_liters === null ? null : (float) $log->water_volume_liters,
+                    'by' => $log->triggeredBy?->name,
                 ]),
         ]);
     }
@@ -114,6 +143,7 @@ class LocationController extends Controller
                 'dry_threshold' => $location->irrigationSetting?->dry_threshold,
                 'wet_threshold' => $location->irrigationSetting?->wet_threshold,
                 'max_runtime_seconds' => $location->irrigationSetting?->max_runtime_seconds,
+                'weather_aware' => $location->irrigationSetting->weather_aware ?? true,
             ],
             ...$this->formOptions(),
         ]);
@@ -146,7 +176,10 @@ class LocationController extends Controller
      */
     private function saveSettingsAndCrop(FarmLocation $location, LocationRequest $request): void
     {
-        $location->irrigationSetting()->updateOrCreate([], $request->safe()->only(['dry_threshold', 'wet_threshold', 'max_runtime_seconds']));
+        $location->irrigationSetting()->updateOrCreate([], [
+            ...$request->safe()->only(['dry_threshold', 'wet_threshold', 'max_runtime_seconds']),
+            'weather_aware' => $request->boolean('weather_aware', true),
+        ]);
 
         $active = $location->activeCrop()->first();
         $cropId = $request->integer('crop_id') ?: null;
