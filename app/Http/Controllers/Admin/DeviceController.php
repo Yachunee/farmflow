@@ -22,9 +22,11 @@ class DeviceController extends Controller
     public function index(): Response
     {
         return Inertia::render('admin/devices/index', [
-            'devices' => Device::withCount('sensors')->orderBy('device_code')->get()
+            'farms' => Farm::orderBy('name')->get(['id', 'name']),
+            'devices' => Device::with('farm:id,name')->withCount('sensors')->orderBy('device_code')->get()
                 ->map(fn (Device $device) => [
                     ...$device->only(['id', 'device_code', 'name', 'firmware_version']),
+                    'farm' => $device->farm?->name,
                     'status' => $device->status->value,
                     'online' => $device->isOnline(),
                     'last_seen_at' => $device->last_seen_at?->toIso8601String(),
@@ -38,8 +40,6 @@ class DeviceController extends Controller
     {
         $device = new Device([
             ...$request->validated(),
-            // shortcut: one partner farm (farmflow.md §1); add a farm picker when a second farm is onboarded.
-            'farm_id' => $request->user()->farm_id ?? Farm::query()->value('id'),
         ]);
         $token = $device->issueToken();
         $device->save();

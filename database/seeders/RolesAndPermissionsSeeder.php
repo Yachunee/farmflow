@@ -20,6 +20,7 @@ class RolesAndPermissionsSeeder extends Seeder
         User::ROLE_SYSTEM_ADMIN => [
             'dashboard.view',
             'users.manage',
+            'farms.manage',
             'devices.manage',
             'devices.view',
             'farm.view',

@@ -16,7 +16,7 @@ class RecommendationController extends Controller
      */
     public function update(Request $request, IrrigationRecommendation $recommendation, IrrigationEngine $engine): RedirectResponse
     {
-        abort_unless($recommendation->location?->farm_id === $request->user()->farm_id, 404);
+        abort_unless($request->user()->farm_id !== null && $recommendation->location?->farm_id === $request->user()->farm_id, 404);
 
         $validated = $request->validate([
             'status' => ['required', Rule::in([IrrigationRecommendation::STATUS_ACCEPTED, IrrigationRecommendation::STATUS_DISMISSED])],

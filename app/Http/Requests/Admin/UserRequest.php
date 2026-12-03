@@ -28,6 +28,7 @@ class UserRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users')->ignore($account?->id)],
             'status' => ['required', Rule::enum(UserStatus::class)],
+            'farm_id' => ['required', 'integer', 'exists:farms,id'],
             'password' => [$account ? 'nullable' : 'required', 'string', Password::defaults()],
         ];
     }

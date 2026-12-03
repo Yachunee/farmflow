@@ -13,9 +13,19 @@ import { timeAgo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import admin from '@/routes/admin';
 
-type Account = { id: number; name: string; email: string; status: 'active' | 'inactive'; last_login_at: string | null };
+type Account = {
+    id: number;
+    name: string;
+    email: string;
+    status: 'active' | 'inactive';
+    farm_id: number | null;
+    farm: { id: number; name: string } | null;
+    last_login_at: string | null;
+};
 
-export default function Users({ users }: { users: Account[] }) {
+type FarmOption = { id: number; name: string };
+
+export default function Users({ users, farms }: { users: Account[]; farms: FarmOption[] }) {
     const [editing, setEditing] = useState<Account | 'new' | null>(null);
 
     return (
@@ -37,7 +47,9 @@ export default function Users({ users }: { users: Account[] }) {
                         <div key={user.id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 px-4 py-3 md:grid-cols-[2fr_1fr_1fr_auto] md:px-5">
                             <div className="min-w-0">
                                 <p className="truncate text-sm font-semibold">{user.name}</p>
-                                <p className="truncate text-[12px] text-muted-foreground">{user.email}</p>
+                                <p className="truncate text-[12px] text-muted-foreground">
+                                    {user.email} · {user.farm?.name ?? 'No farm'}
+                                </p>
                             </div>
                             <span
                                 className={cn(
@@ -68,18 +80,19 @@ export default function Users({ users }: { users: Account[] }) {
 
             <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
                 <DialogContent className="max-h-[90svh] overflow-y-auto rounded-[17px]">
-                    {editing !== null && <AccountForm account={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
+                    {editing !== null && <AccountForm account={editing === 'new' ? null : editing} farms={farms} onDone={() => setEditing(null)} />}
                 </DialogContent>
             </Dialog>
         </Page>
     );
 }
 
-function AccountForm({ account, onDone }: { account: Account | null; onDone: () => void }) {
+function AccountForm({ account, farms, onDone }: { account: Account | null; farms: FarmOption[]; onDone: () => void }) {
     const form = useForm({
         name: account?.name ?? '',
         email: account?.email ?? '',
         status: account?.status ?? 'active',
+        farm_id: String(account?.farm_id ?? farms[0]?.id ?? ''),
         password: '',
     });
 
@@ -110,6 +123,16 @@ function AccountForm({ account, onDone }: { account: Account | null; onDone: () 
             </Field>
             <Field label={account ? 'New password' : 'Password'} htmlFor="user-password" error={form.errors.password}>
                 <Input id="user-password" type="password" autoComplete="new-password" required={!account} value={form.data.password} onChange={(event) => form.setData('password', event.target.value)} />
+            </Field>
+            <Field label="Farm" htmlFor="user-farm" error={form.errors.farm_id} hint="The farm this person manages.">
+                <NativeSelect id="user-farm" required value={form.data.farm_id} onChange={(event) => form.setData('farm_id', event.target.value)}>
+                    {farms.length === 0 && <option value="">Add a farm first</option>}
+                    {farms.map((farm) => (
+                        <option key={farm.id} value={farm.id}>
+                            {farm.name}
+                        </option>
+                    ))}
+                </NativeSelect>
             </Field>
             <Field label="Account status" htmlFor="user-status" error={form.errors.status} hint="Deactivated accounts cannot sign in.">
                 <NativeSelect id="user-status" value={form.data.status} onChange={(event) => form.setData('status', event.target.value as Account['status'])}>

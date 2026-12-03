@@ -2,7 +2,7 @@ import { Link, useForm } from '@inertiajs/react';
 import { ChevronRight, Cpu, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
-import { Field } from '@/components/field';
+import { Field, NativeSelect } from '@/components/field';
 import { Page } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -18,13 +18,14 @@ type Device = {
     device_code: string;
     name: string;
     firmware_version: string | null;
+    farm: string | null;
     status: string;
     online: boolean;
     last_seen_at: string | null;
     sensors: number;
 };
 
-export default function Devices({ devices }: { devices: Device[] }) {
+export default function Devices({ devices, farms }: { devices: Device[]; farms: { id: number; name: string }[] }) {
     const [registering, setRegistering] = useState(false);
 
     return (
@@ -54,7 +55,7 @@ export default function Devices({ devices }: { devices: Device[] }) {
                                     {device.device_code} <span className="font-normal text-muted-foreground">· {device.name}</span>
                                 </p>
                                 <p className="truncate text-[12px] text-muted-foreground">
-                                    {device.sensors} channels · firmware {device.firmware_version ?? '—'} · {device.status}
+                                    {device.farm ?? 'No farm'} · {device.sensors} channels · firmware {device.firmware_version ?? '—'} · {device.status}
                                 </p>
                             </div>
                             <p className="hidden text-[12px] text-muted-foreground sm:block">{timeAgo(device.last_seen_at)}</p>
@@ -66,15 +67,15 @@ export default function Devices({ devices }: { devices: Device[] }) {
 
             <Dialog open={registering} onOpenChange={setRegistering}>
                 <DialogContent className="rounded-[17px]">
-                    <RegisterForm />
+                    <RegisterForm farms={farms} />
                 </DialogContent>
             </Dialog>
         </Page>
     );
 }
 
-function RegisterForm() {
-    const form = useForm({ device_code: '', name: '', status: 'active', firmware_version: '' });
+function RegisterForm({ farms }: { farms: { id: number; name: string }[] }) {
+    const form = useForm({ device_code: '', name: '', status: 'active', firmware_version: '', farm_id: String(farms[0]?.id ?? '') });
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -92,6 +93,16 @@ function RegisterForm() {
             </Field>
             <Field label="Name" htmlFor="device-name" error={form.errors.name}>
                 <Input id="device-name" required value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} placeholder="Main field controller" />
+            </Field>
+            <Field label="Farm" htmlFor="device-farm" error={form.errors.farm_id}>
+                <NativeSelect id="device-farm" required value={form.data.farm_id} onChange={(event) => form.setData('farm_id', event.target.value)}>
+                    {farms.length === 0 && <option value="">Add a farm first</option>}
+                    {farms.map((farm) => (
+                        <option key={farm.id} value={farm.id}>
+                            {farm.name}
+                        </option>
+                    ))}
+                </NativeSelect>
             </Field>
             <Field label="Firmware version" htmlFor="firmware_version" error={form.errors.firmware_version}>
                 <Input id="firmware_version" value={form.data.firmware_version} onChange={(event) => form.setData('firmware_version', event.target.value)} placeholder="1.0.0" />

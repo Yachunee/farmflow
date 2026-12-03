@@ -33,7 +33,7 @@ class StoreReadingsRequest extends FormRequest
             'readings.*.value' => ['nullable', 'numeric', 'between:-40,100'],
             'readings.*.temperature' => ['nullable', 'numeric', 'between:-40,85'],
             'readings.*.humidity' => ['nullable', 'numeric', 'between:0,100'],
-            'readings.*.recorded_at' => ['nullable', 'date', 'before_or_equal:+5 minutes'],
+            'readings.*.recorded_at' => ['nullable', 'date', 'after:-7 days', 'before_or_equal:+5 minutes'],
         ];
     }
 

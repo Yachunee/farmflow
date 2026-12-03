@@ -24,6 +24,8 @@ class DeviceRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'status' => ['required', Rule::enum(DeviceStatus::class)],
             'firmware_version' => ['nullable', 'string', 'max:30'],
+            // A device's farm is set when it is registered; moving it would orphan its channel-to-zone wiring.
+            'farm_id' => [$this->route('device') ? 'exclude' : 'required', 'integer', 'exists:farms,id'],
         ];
     }
 }

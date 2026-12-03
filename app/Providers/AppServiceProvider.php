@@ -28,9 +28,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
-        RateLimiter::for('device', fn (Request $request) => Limit::perMinute(120)->by(
-            $request->attributes->get('device')?->id ?? $request->ip(),
-        ));
+        RateLimiter::for('device', fn (Request $request) => Limit::perMinute(120)->by('device:'.$request->attributes->get('device')->id));
     }
 
     /**

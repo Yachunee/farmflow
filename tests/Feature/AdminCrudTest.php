@@ -24,6 +24,7 @@ test('system admin creates a farm admin account', function () {
         'name' => 'Juan Dela Cruz',
         'email' => 'juan@example.com',
         'status' => 'active',
+        'farm_id' => $this->farm->id,
         'password' => 'S3cure-pass!',
     ])->assertSessionHasNoErrors();
 
@@ -40,6 +41,7 @@ test('system admin deactivates a farm admin and keeps the password when blank', 
         'name' => $user->name,
         'email' => $user->email,
         'status' => 'inactive',
+        'farm_id' => $this->farm->id,
         'password' => '',
     ])->assertSessionHasNoErrors();
 
@@ -52,7 +54,7 @@ test('system admin cannot edit another system admin', function () {
     $other = User::factory()->systemAdmin()->create();
 
     $this->actingAs($this->admin)->put(route('admin.users.update', $other), [
-        'name' => 'x', 'email' => $other->email, 'status' => 'inactive',
+        'name' => 'x', 'email' => $other->email, 'status' => 'inactive', 'farm_id' => $this->farm->id,
     ])->assertForbidden();
 });
 
@@ -61,6 +63,7 @@ test('registering a device stores only the token hash and flashes the token once
         'device_code' => 'ESP32-099',
         'name' => 'Test controller',
         'status' => 'active',
+        'farm_id' => $this->farm->id,
     ])->assertSessionHasNoErrors();
 
     $device = Device::where('device_code', 'ESP32-099')->firstOrFail();

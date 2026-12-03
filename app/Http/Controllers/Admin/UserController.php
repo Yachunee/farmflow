@@ -20,8 +20,10 @@ class UserController extends Controller
     {
         return Inertia::render('admin/users/index', [
             'users' => User::role(User::ROLE_FARM_ADMIN)
+                ->with('farm:id,name')
                 ->orderBy('name')
-                ->get(['id', 'name', 'email', 'status', 'last_login_at', 'created_at']),
+                ->get(['id', 'name', 'email', 'status', 'farm_id', 'last_login_at', 'created_at']),
+            'farms' => Farm::orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -30,8 +32,6 @@ class UserController extends Controller
         $user = DB::transaction(function () use ($request) {
             $user = User::create([
                 ...$request->validated(),
-                // shortcut: one partner farm (farmflow.md §1); add a farm picker when a second farm is onboarded.
-                'farm_id' => $request->user()->farm_id ?? Farm::query()->value('id'),
             ]);
 
             return $user->assignRole(User::ROLE_FARM_ADMIN);

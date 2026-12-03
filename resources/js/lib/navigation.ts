@@ -30,6 +30,7 @@ export const navGroups: NavGroup[] = [
         title: 'Platform',
         items: [
             { title: 'Platform overview', short: 'Overview', href: admin.dashboard.url(), icon: Gauge, can: 'dashboard.view', mobile: 1 },
+            { title: 'Partner farms', short: 'Farms', href: admin.farms.index.url(), icon: Tractor, can: 'farms.manage' },
             { title: 'Farm admins', short: 'Admins', href: admin.users.index.url(), icon: Users, can: 'users.manage', mobile: 2 },
             { title: 'ESP32 devices', short: 'Devices', href: admin.devices.index.url(), icon: Cpu, can: 'devices.manage', mobile: 3 },
         ],

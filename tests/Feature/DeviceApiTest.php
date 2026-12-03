@@ -125,6 +125,22 @@ test('a failed valve command is recorded without a watering log', function () {
         ->and(WateringLog::count())->toBe(0);
 });
 
+test('an expired command cannot be acknowledged into a watering run', function () {
+    $command = DeviceCommand::factory()->create([
+        'device_id' => $this->device->id, 'location_id' => $this->location->id, 'status' => DeviceCommand::STATUS_EXPIRED,
+    ]);
+
+    $this->withToken($this->token)->postJson("/api/v1/device/commands/{$command->id}/ack", ['status' => 'acknowledged'])->assertStatus(409);
+
+    expect(WateringLog::count())->toBe(0);
+});
+
+test('readings older than a week are rejected', function () {
+    $this->withToken($this->token)->postJson('/api/v1/device/readings', [
+        'readings' => [['channel' => 1, 'value' => 40, 'recorded_at' => now()->subDays(8)->toIso8601String()]],
+    ])->assertJsonValidationErrors('readings.0.recorded_at');
+});
+
 test('a device cannot acknowledge another device command', function () {
     $foreign = DeviceCommand::factory()->create();
 

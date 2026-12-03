@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DeviceController;
 use App\Http\Controllers\Admin\DeviceSensorController;
+use App\Http\Controllers\Admin\FarmController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\DeviceStatusController;
 use App\Http\Controllers\Farm\CropController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Farm\RecommendationController;
 use App\Http\Controllers\Farm\WateringController;
 use App\Http\Controllers\Farm\WateringScheduleController;
 use App\Http\Controllers\Farm\WeatherController;
+use App\Http\Middleware\EnsureUserHasFarm;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -35,6 +37,12 @@ Route::middleware('auth')->group(function () use ($home) {
             Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
         });
 
+        Route::middleware('permission:farms.manage')->group(function () {
+            Route::get('farms', [FarmController::class, 'index'])->name('farms.index');
+            Route::post('farms', [FarmController::class, 'store'])->name('farms.store');
+            Route::put('farms/{farm}', [FarmController::class, 'update'])->name('farms.update');
+        });
+
         Route::middleware('permission:devices.manage')->group(function () {
             Route::resource('devices', DeviceController::class)->only(['index', 'store', 'show', 'update']);
             Route::post('devices/{device}/token', [DeviceController::class, 'regenerateToken'])->name('devices.token');
@@ -42,7 +50,7 @@ Route::middleware('auth')->group(function () use ($home) {
         });
     });
 
-    Route::prefix('farm')->name('farm.')->group(function () {
+    Route::prefix('farm')->name('farm.')->middleware(EnsureUserHasFarm::class)->group(function () {
         Route::get('/', FarmDashboardController::class)->middleware('permission:farm.view')->name('dashboard');
 
         Route::middleware('permission:farm.manage')->group(function () {

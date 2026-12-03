@@ -3,6 +3,7 @@ import { CloudSun, Cpu, Droplets, Gauge, MapPinned, TriangleAlert, WifiOff } fro
 
 import { TrendChart } from '@/components/charts';
 import { RecommendationList, type Recommendation } from '@/components/irrigation';
+import { SetupChecklist, type SetupStep } from '@/components/setup-checklist';
 import { CurrentConditions, RainDelayNotice, WeatherWarnings, type WeatherOutlook, type WeatherWarning } from '@/components/weather';
 import { Page } from '@/components/page-header';
 import { InfoRow, SectionCard } from '@/components/section-card';
@@ -34,9 +35,10 @@ type Props = {
     };
     recommendations: Recommendation[];
     failedCommands: { id: number; zone: string | null; type: string; error: string; at: string }[];
+    setup: SetupStep[];
 };
 
-export default function FarmDashboard({ stats, zones, moistureTrend, device, weather, recommendations, failedCommands }: Props) {
+export default function FarmDashboard({ stats, zones, moistureTrend, device, weather, recommendations, failedCommands, setup }: Props) {
     const { can } = usePage().props.auth;
     const dryZones = zones.filter((zone) => zone.status === 'dry');
 
@@ -53,6 +55,7 @@ export default function FarmDashboard({ stats, zones, moistureTrend, device, wea
                 </Button>
             }
         >
+            <SetupChecklist steps={setup} />
             {device && !device.online && (
                 <p className="flex items-start gap-2 rounded-[12px] border-l-4 border-warning bg-warning/10 p-3 text-sm" role="status">
                     <WifiOff className="mt-0.5 size-4 shrink-0 text-warning" />

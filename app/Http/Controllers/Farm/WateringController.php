@@ -43,7 +43,7 @@ class WateringController extends Controller
 
         $minutes = $request->integer('duration_minutes');
 
-        $watering->open(
+        $command = $watering->open(
             $location,
             $minutes * 60,
             IrrigationMode::Manual,
@@ -51,6 +51,10 @@ class WateringController extends Controller
             $override && $outlook['rain_expected'] ? 'Manual run (rain forecast overridden).' : 'Manual run.',
             WateringService::TRIGGER_MANUAL,
         );
+
+        if ($command === null) {
+            return back()->withErrors(['watering' => 'This zone is already watering.']);
+        }
 
         return back()->with('success', "Watering {$location->name} for {$minutes} min. The valve opens when the controller next checks in.");
     }

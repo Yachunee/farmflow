@@ -9,6 +9,7 @@ use App\Models\FarmLocation;
 use App\Models\IrrigationRecommendation;
 use App\Models\SensorReading;
 use App\Models\WateringLog;
+use App\Services\FarmSetup;
 use App\Services\WeatherService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,7 +20,7 @@ use Inertia\Response;
  */
 class FarmDashboardController extends Controller
 {
-    public function __invoke(Request $request, WeatherService $weather): Response
+    public function __invoke(Request $request, WeatherService $weather, FarmSetup $setup): Response
     {
         $farm = $request->user()->farm()->firstOrFail();
         $current = $weather->current($farm);
@@ -42,6 +43,7 @@ class FarmDashboardController extends Controller
             'zones' => $zones,
             'moistureTrend' => $this->hourlyMoisture($farm->id),
             'device' => $device ? $this->deviceSummary($device) : null,
+            'setup' => $setup->checklist($farm),
             'weather' => [
                 'hasCoordinates' => $farm->latitude !== null && $farm->longitude !== null,
                 'current' => $current ? [

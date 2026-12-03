@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\DeviceStatus;
 use App\Enums\IrrigationMode;
 use App\Models\Device;
 use App\Models\DeviceCommand;
@@ -44,8 +45,10 @@ class WateringService
      */
     public function controllerFor(FarmLocation $location): ?Device
     {
-        return $location->sensors()->with('device')->get()->pluck('device')->filter()->first()
-            ?? $location->farm?->devices()->first();
+        $usable = fn (?Device $device) => $device !== null && $device->status !== DeviceStatus::Disabled;
+
+        return $location->sensors()->with('device')->get()->pluck('device')->first($usable)
+            ?? $location->farm?->devices()->where('status', '!=', DeviceStatus::Disabled)->first();
     }
 
     /**
@@ -85,6 +88,20 @@ class WateringService
             return null;
         }
 
+        // Lock the zone so a double click or an overlapping engine tick cannot queue two runs.
+        return DB::transaction(function () use ($location, $device, $durationSeconds, $mode, $user, $reason, $trigger) {
+            FarmLocation::whereKey($location->id)->lockForUpdate()->first();
+
+            if ($this->isBusy($location)) {
+                return null;
+            }
+
+            return $this->createOpenCommand($location, $device, $durationSeconds, $mode, $user, $reason, $trigger);
+        });
+    }
+
+    private function createOpenCommand(FarmLocation $location, Device $device, int $durationSeconds, IrrigationMode $mode, ?User $user, ?string $reason, string $trigger): DeviceCommand
+    {
         return DeviceCommand::create([
             'device_id' => $device->id,
             'location_id' => $location->id,
