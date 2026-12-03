@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Farm;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Farm\WateringScheduleRequest;
+use App\Models\AuditLog;
 use App\Models\FarmLocation;
 use App\Models\WateringSchedule;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +17,8 @@ class WateringScheduleController extends Controller
 {
     public function store(WateringScheduleRequest $request, FarmLocation $location): RedirectResponse
     {
-        $location->wateringSchedules()->create($request->scheduleData());
+        $schedule = $location->wateringSchedules()->create($request->scheduleData());
+        AuditLog::record('schedule.created', $schedule, "Added a {$schedule->start_time} watering schedule to {$location->name}.", $location->farm_id);
 
         return back()->with('success', 'Schedule added.');
     }
@@ -27,6 +29,10 @@ class WateringScheduleController extends Controller
 
         $schedule->update($request->scheduleData());
 
+        if ($changes = AuditLog::changesOf($schedule)) {
+            AuditLog::record('schedule.updated', $schedule, "Changed a watering schedule of {$location->name}.", $location->farm_id, $changes);
+        }
+
         return back()->with('success', 'Schedule saved.');
     }
 
@@ -35,6 +41,7 @@ class WateringScheduleController extends Controller
         abort_unless($schedule->location_id === $location->id && $request->user()->farm_id === $location->farm_id, 404);
 
         $schedule->delete();
+        AuditLog::record('schedule.deleted', $schedule, "Removed the {$schedule->start_time} watering schedule from {$location->name}.", $location->farm_id);
 
         return back()->with('success', 'Schedule removed.');
     }

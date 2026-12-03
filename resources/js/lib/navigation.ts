@@ -1,4 +1,5 @@
 import admin from '@/routes/admin';
+import audit from '@/routes/audit';
 import devices from '@/routes/devices';
 import farm from '@/routes/farm';
 import type { NavGroup } from '@/types';
@@ -10,6 +11,7 @@ import {
     LayoutGrid,
     MapPinned,
     Radio,
+    ScrollText,
     Sprout,
     Tractor,
     Users,
@@ -41,6 +43,7 @@ export const navGroups: NavGroup[] = [
         title: 'Monitoring',
         items: [
             { title: 'Device status', short: 'Status', href: devices.status.url(), icon: Radio, can: 'devices.view', mobile: 4 },
+            { title: 'Audit log', short: 'Audit', href: audit.index.url(), icon: ScrollText, can: 'audit.view' },
         ],
     },
 ];

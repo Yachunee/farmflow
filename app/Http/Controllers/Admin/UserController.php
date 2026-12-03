@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UserRequest;
+use App\Models\AuditLog;
 use App\Models\Farm;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -37,6 +38,8 @@ class UserController extends Controller
             return $user->assignRole(User::ROLE_FARM_ADMIN);
         });
 
+        AuditLog::record('user.created', $user, "Created Farm Admin {$user->name} ({$user->email}).", $user->farm_id);
+
         return back()->with('success', "{$user->name} can now sign in.");
     }
 
@@ -51,6 +54,10 @@ class UserController extends Controller
         }
 
         $user->update($data);
+
+        if (($changes = AuditLog::changesOf($user)) || $user->wasChanged('password')) {
+            AuditLog::record('user.updated', $user, "Changed Farm Admin {$user->name}".($user->wasChanged('password') ? ' and reset their password' : '').'.', $user->farm_id, $changes);
+        }
 
         return back()->with('success', "{$user->name} updated.");
     }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Farm;
 use App\Enums\IrrigationMode;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Farm\StartWateringRequest;
+use App\Models\AuditLog;
 use App\Models\FarmLocation;
 use App\Services\IrrigationEngine;
 use App\Services\WateringService;
@@ -56,6 +57,8 @@ class WateringController extends Controller
             return back()->withErrors(['watering' => 'This zone is already watering.']);
         }
 
+        AuditLog::record('watering.started', $location, "Started watering {$location->name} for {$minutes} min".($override && $outlook['rain_expected'] ? ' (rain forecast overridden)' : '').'.', $location->farm_id);
+
         return back()->with('success', "Watering {$location->name} for {$minutes} min. The valve opens when the controller next checks in.");
     }
 
@@ -68,6 +71,7 @@ class WateringController extends Controller
         }
 
         $watering->close($location, $request->user(), 'Stopped by '.$request->user()->name.'.');
+        AuditLog::record('watering.stopped', $location, "Stopped watering {$location->name}.", $location->farm_id);
 
         return back()->with('success', "Stopping {$location->name}.");
     }

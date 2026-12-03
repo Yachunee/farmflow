@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Farm;
 use App\Enums\IrrigationMode;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Farm\LocationRequest;
+use App\Models\AuditLog;
 use App\Models\Crop;
 use App\Models\FarmLocation;
 use App\Models\IrrigationRecommendation;
+use App\Models\IrrigationSetting;
 use App\Models\WateringSchedule;
 use App\Services\WateringService;
 use App\Services\WeatherService;
@@ -54,6 +56,8 @@ class LocationController extends Controller
 
             return $location;
         });
+
+        AuditLog::record('zone.created', $location, "Created zone {$location->name}.", $location->farm_id);
 
         return to_route('farm.locations.show', $location)->with('success', "{$location->name} created.");
     }
@@ -153,11 +157,15 @@ class LocationController extends Controller
     {
         Gate::authorize('manage', $location);
 
-        DB::transaction(function () use ($request, $location) {
+        $changes = DB::transaction(function () use ($request, $location) {
             $location->update($request->safe()->only(['name', 'code', 'description', 'latitude', 'longitude', 'irrigation_mode']));
 
-            $this->saveSettingsAndCrop($location, $request);
+            return AuditLog::changesOf($location, $this->saveSettingsAndCrop($location, $request));
         });
+
+        if ($changes !== []) {
+            AuditLog::record('zone.updated', $location, "Changed settings of {$location->name}.", $location->farm_id, $changes);
+        }
 
         return to_route('farm.locations.show', $location)->with('success', 'Zone settings saved.');
     }
@@ -167,6 +175,7 @@ class LocationController extends Controller
         Gate::authorize('manage', $location);
 
         $location->delete();
+        AuditLog::record('zone.deleted', $location, "Deleted zone {$location->name} with its readings and watering history.", $location->farm_id);
 
         return to_route('farm.locations.index')->with('success', "{$location->name} removed.");
     }
@@ -174,9 +183,9 @@ class LocationController extends Controller
     /**
      * Thresholds live in irrigation_settings; a crop change closes the old planting and starts a new one.
      */
-    private function saveSettingsAndCrop(FarmLocation $location, LocationRequest $request): void
+    private function saveSettingsAndCrop(FarmLocation $location, LocationRequest $request): IrrigationSetting
     {
-        $location->irrigationSetting()->updateOrCreate([], [
+        $setting = $location->irrigationSetting()->updateOrCreate([], [
             ...$request->safe()->only(['dry_threshold', 'wet_threshold', 'max_runtime_seconds']),
             'weather_aware' => $request->boolean('weather_aware', true),
         ]);
@@ -187,7 +196,7 @@ class LocationController extends Controller
         if ($active && $active->crop_id === $cropId) {
             $active->update($request->safe()->only(['planting_date', 'growth_stage']));
 
-            return;
+            return $setting;
         }
 
         $location->locationCrops()->update(['is_active' => false]);
@@ -200,6 +209,8 @@ class LocationController extends Controller
                 'is_active' => true,
             ]);
         }
+
+        return $setting;
     }
 
     /**

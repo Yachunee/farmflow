@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\FarmRequest;
+use App\Models\AuditLog;
 use App\Models\Farm;
 use App\Services\FarmSetup;
 use App\Services\WeatherService;
@@ -35,6 +36,7 @@ class FarmController extends Controller
     public function store(FarmRequest $request, WeatherService $weather): RedirectResponse
     {
         $farm = Farm::create($request->validated());
+        AuditLog::record('farm.created', $farm, "Created partner farm {$farm->name}.", $farm->id);
 
         try {
             $weather->fetch($farm);
@@ -49,6 +51,10 @@ class FarmController extends Controller
     public function update(FarmRequest $request, Farm $farm): RedirectResponse
     {
         $farm->update($request->validated());
+
+        if ($changes = AuditLog::changesOf($farm)) {
+            AuditLog::record('farm.updated', $farm, "Changed partner farm {$farm->name}.", $farm->id, $changes);
+        }
 
         return back()->with('success', "{$farm->name} saved.");
     }

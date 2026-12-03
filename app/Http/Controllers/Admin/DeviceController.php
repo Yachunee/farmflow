@@ -6,6 +6,7 @@ use App\Enums\DeviceStatus;
 use App\Enums\SensorType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\DeviceRequest;
+use App\Models\AuditLog;
 use App\Models\Device;
 use App\Models\DeviceSensor;
 use App\Models\Farm;
@@ -43,6 +44,7 @@ class DeviceController extends Controller
         ]);
         $token = $device->issueToken();
         $device->save();
+        AuditLog::record('device.registered', $device, "Registered ESP32 {$device->device_code}.", $device->farm_id);
 
         return to_route('admin.devices.show', $device)
             ->with('success', "{$device->device_code} registered.")
@@ -77,6 +79,10 @@ class DeviceController extends Controller
     {
         $device->update($request->validated());
 
+        if ($changes = AuditLog::changesOf($device)) {
+            AuditLog::record('device.updated', $device, "Changed ESP32 {$device->device_code}.", $device->farm_id, $changes);
+        }
+
         return back()->with('success', 'Device saved.');
     }
 
@@ -87,6 +93,7 @@ class DeviceController extends Controller
     {
         $token = $device->issueToken();
         $device->save();
+        AuditLog::record('device.token_rotated', $device, "Rotated the API token of ESP32 {$device->device_code}; the old token no longer works.", $device->farm_id);
 
         return back()
             ->with('success', 'New token issued. Update the ESP32 firmware configuration.')

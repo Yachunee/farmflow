@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\DeviceController;
 use App\Http\Controllers\Admin\DeviceSensorController;
 use App\Http\Controllers\Admin\FarmController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DeviceStatusController;
 use App\Http\Controllers\Farm\CropController;
 use App\Http\Controllers\Farm\FarmDashboardController;
@@ -88,6 +89,7 @@ Route::middleware('auth')->group(function () use ($home) {
     });
 
     Route::get('devices', DeviceStatusController::class)->middleware('permission:devices.view')->name('devices.status');
+    Route::get('audit', [AuditLogController::class, 'index'])->middleware('permission:audit.view')->name('audit.index');
 
     Route::prefix('settings')->name('settings.')->group(function () {
         Route::inertia('profile', 'settings/profile')->name('profile');

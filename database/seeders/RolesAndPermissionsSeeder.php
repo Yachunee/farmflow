@@ -43,6 +43,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'irrigation.settings',
             'schedules.manage',
             'reports.view',
+            'audit.view',
             'alerts.manage',
         ],
     ];

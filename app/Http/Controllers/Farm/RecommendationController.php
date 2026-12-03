@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Farm;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\IrrigationRecommendation;
 use App\Services\IrrigationEngine;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +29,7 @@ class RecommendationController extends Controller
 
         if ($validated['status'] === IrrigationRecommendation::STATUS_DISMISSED) {
             $recommendation->update(['status' => IrrigationRecommendation::STATUS_DISMISSED]);
+            AuditLog::record('recommendation.dismissed', $recommendation, "Dismissed the {$recommendation->recommendation} recommendation for {$recommendation->location->name}.", $recommendation->location->farm_id);
 
             return back()->with('success', 'Recommendation dismissed.');
         }
@@ -36,6 +38,8 @@ class RecommendationController extends Controller
             || ! ($engine->accept($recommendation, $request->user()))) {
             return back()->withErrors(['recommendation' => 'Could not start watering: the zone is busy or has no controller.']);
         }
+
+        AuditLog::record('recommendation.accepted', $recommendation, "Accepted the {$recommendation->recommendation} recommendation and started watering {$recommendation->location->name}.", $recommendation->location->farm_id);
 
         return back()->with('success', "Watering {$recommendation->location->name}. The valve opens when the controller next checks in.");
     }
