@@ -12,7 +12,7 @@ import admin from '@/routes/admin';
 
 type Props = {
     stats: { farmAdmins: number; activeFarmAdmins: number; devices: number; devicesOnline: number; sensorChannels: number; zones: number };
-    devices: { id: number; code: string; name: string; status: string; online: boolean; last_seen_at: string | null; sensors: number }[];
+    devices: { id: string; code: string; name: string; status: string; online: boolean; last_seen_at: string | null; sensors: number }[];
     recentLogins: { id: number; name: string; email: string; role: string | null; last_login_at: string | null }[];
 };
 

@@ -14,7 +14,7 @@ import { timeAgo } from '@/lib/format';
 import admin from '@/routes/admin';
 
 type Device = {
-    id: number;
+    id: string;
     device_code: string;
     name: string;
     firmware_version: string | null;

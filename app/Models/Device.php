@@ -6,6 +6,7 @@ use App\Enums\DeviceStatus;
 use Database\Factories\DeviceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,10 +21,28 @@ use Illuminate\Support\Str;
 class Device extends Model
 {
     /** @use HasFactory<DeviceFactory> */
-    use HasFactory;
+    use HasFactory, HasUuids;
 
     /** A device is online when it has checked in within this many seconds. */
     public const ONLINE_WINDOW_SECONDS = 120;
+
+    /**
+     * Only the public uuid is generated; the integer id stays the primary key.
+     *
+     * @return array<int, string>
+     */
+    public function uniqueIds(): array
+    {
+        return ['uuid'];
+    }
+
+    /**
+     * Admin URLs address devices by uuid so their sequence and count are not exposed.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
 
     /**
      * @return array<string, string>

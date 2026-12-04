@@ -102,6 +102,18 @@ test('farm admins see only their farm; system admins see every farm and can filt
     $this->actingAs($this->admin)->get(route('audit.index', ['group' => 'nope']))->assertSessionHasErrors('group');
 });
 
+test('audit scope follows the role, not whether the account has a farm', function () {
+    AuditLog::factory()->create(['farm_id' => $this->farm->id]);
+    AuditLog::factory()->create();
+    $adminWithFarm = User::factory()->systemAdmin()->create(['farm_id' => $this->farm->id]);
+    $farmlessFarmAdmin = User::factory()->farmAdmin()->create(['farm_id' => null]);
+
+    $this->actingAs($adminWithFarm)->get(route('audit.index'))
+        ->assertInertia(fn ($page) => $page->where('logs.total', 2)->has('farms', 2));
+    $this->actingAs($farmlessFarmAdmin)->get(route('audit.index'))
+        ->assertInertia(fn ($page) => $page->where('logs.total', 0)->where('farms', []));
+});
+
 test('the audit log needs the audit permission', function () {
     $this->get(route('audit.index'))->assertRedirect(route('login'));
     $this->actingAs(User::factory()->create())->get(route('audit.index'))->assertForbidden();

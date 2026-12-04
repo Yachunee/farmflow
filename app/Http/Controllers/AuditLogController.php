@@ -22,10 +22,13 @@ class AuditLogController extends Controller
             'farm_id' => ['nullable', 'integer', 'exists:farms,id'],
             'group' => ['nullable', Rule::in(AuditLog::GROUPS)],
         ]);
-        $farmId = $user->farm_id ?? ($validated['farm_id'] ?? null);
+        $isPlatform = $user->isSystemAdmin();
+        $farmId = $isPlatform ? ($validated['farm_id'] ?? null) : $user->farm_id;
 
         $logs = AuditLog::query()
             ->with(['user:id,name', 'farm:id,name'])
+            // A Farm Admin without a farm sees nothing rather than every farm.
+            ->when(! $isPlatform && $farmId === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
             ->when($farmId, fn (Builder $query, int $id) => $query->where('farm_id', $id))
             ->when($validated['group'] ?? null, fn (Builder $query, string $group) => $query->where('action', 'like', "{$group}.%"))
             ->latest('id')
@@ -44,9 +47,9 @@ class AuditLogController extends Controller
 
         return Inertia::render('audit/index', [
             'logs' => $logs,
-            'filters' => ['farm_id' => $user->farm_id ? null : $farmId, 'group' => $validated['group'] ?? null],
+            'filters' => ['farm_id' => $isPlatform ? $farmId : null, 'group' => $validated['group'] ?? null],
             'groups' => AuditLog::GROUPS,
-            'farms' => $user->farm_id ? [] : Farm::orderBy('name')->get(['id', 'name']),
+            'farms' => $isPlatform ? Farm::orderBy('name')->get(['id', 'name']) : [],
         ]);
     }
 }

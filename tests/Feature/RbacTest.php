@@ -11,17 +11,24 @@ test('farm admin is forbidden from admin pages', function (string $routeName) {
     $this->actingAs($user)->get(route($routeName))->assertForbidden();
 })->with(['admin.dashboard', 'admin.users.index', 'admin.devices.index']);
 
-test('system admin is forbidden from farm write pages', function (string $routeName) {
-    $user = User::factory()->systemAdmin()->create();
+test('system admin is forbidden from farm pages, even with a farm assigned', function (string $routeName) {
+    $user = User::factory()->systemAdmin()->create(['farm_id' => Farm::factory()]);
 
     $this->actingAs($user)->get(route($routeName))->assertForbidden();
-})->with(['farm.profile.edit', 'farm.locations.index', 'farm.locations.create', 'farm.crops.index']);
+})->with(['farm.dashboard', 'farm.profile.edit', 'farm.locations.index', 'farm.locations.create', 'farm.crops.index', 'farm.weather.index', 'farm.reports.index', 'devices.status']);
 
-test('both roles can view device status', function (string $state) {
-    $user = User::factory()->{$state}()->create();
+test('system admin cannot open a zone, even one on their own farm', function () {
+    $zone = FarmLocation::factory()->create();
+    $user = User::factory()->systemAdmin()->create(['farm_id' => $zone->farm_id]);
+
+    $this->actingAs($user)->get(route('farm.locations.show', $zone))->assertForbidden();
+});
+
+test('only the farm admin views device status', function () {
+    $user = User::factory()->farmAdmin()->create(['farm_id' => Farm::factory()]);
 
     $this->actingAs($user)->get(route('devices.status'))->assertOk();
-})->with(['systemAdmin', 'farmAdmin']);
+});
 
 test('farm admin cannot open a zone of another farm', function () {
     $user = User::factory()->farmAdmin()->create(['farm_id' => Farm::factory()]);

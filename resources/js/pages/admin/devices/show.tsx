@@ -14,7 +14,7 @@ import { dateTime, percent } from '@/lib/format';
 import admin from '@/routes/admin';
 
 type Device = {
-    id: number;
+    id: string;
     device_code: string;
     name: string;
     firmware_version: string | null;
@@ -228,7 +228,7 @@ function ChannelForm({
     sensorTypes,
     onDone,
 }: {
-    deviceId: number;
+    deviceId: string;
     sensor: Sensor | null;
     locations: Props['locations'];
     sensorTypes: Option[];

@@ -29,7 +29,7 @@ class DashboardController extends Controller
                 'zones' => FarmLocation::count(),
             ],
             'devices' => $devices->map(fn (Device $device) => [
-                'id' => $device->id,
+                'id' => $device->uuid,
                 'code' => $device->device_code,
                 'name' => $device->name,
                 'status' => $device->status->value,

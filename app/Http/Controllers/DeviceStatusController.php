@@ -10,7 +10,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Read-only device health for both roles (farmflow.md §4.2 "View device status").
+ * Farm Admin's read-only device health for their farm (farmflow.md §4.2 "View device status").
+ * The System Administrator checks controllers through admin.devices.*.
  */
 class DeviceStatusController extends Controller
 {
@@ -20,7 +21,7 @@ class DeviceStatusController extends Controller
         $user = $request->user();
 
         $devices = Device::query()
-            ->unless($user->isSystemAdmin(), fn ($query) => $query->where('farm_id', $user->farm_id))
+            ->where('farm_id', $user->farm_id)
             ->with(['sensors.location:id,code,name', 'sensors.latestReading'])
             ->orderBy('device_code')
             ->get();

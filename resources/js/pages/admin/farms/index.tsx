@@ -3,6 +3,7 @@ import { MapPin, Pencil, Plus, Tractor } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 import { Field, NativeSelect } from '@/components/field';
+import { LocationPicker } from '@/components/location-picker';
 import { Page } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -79,7 +80,7 @@ export default function Farms({ farms, timezones }: { farms: Farm[]; timezones: 
             )}
 
             <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
-                <DialogContent className="max-h-[90svh] overflow-y-auto rounded-[17px]">
+                <DialogContent className="max-h-[90svh] overflow-y-auto rounded-[17px] sm:max-w-2xl">
                     {editing !== null && <FarmForm farm={editing === 'new' ? null : editing} timezones={timezones} onDone={() => setEditing(null)} />}
                 </DialogContent>
             </Dialog>
@@ -117,6 +118,13 @@ function FarmForm({ farm, timezones, onDone }: { farm: Farm | null; timezones: s
             <Field label="Farm name" htmlFor="farm-name" error={form.errors.name}>
                 <Input id="farm-name" required value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} />
             </Field>
+            <LocationPicker
+                latitude={form.data.latitude}
+                longitude={form.data.longitude}
+                address={form.data.address}
+                onChange={({ address, ...coordinates }) => form.setData((data) => ({ ...data, ...coordinates, ...(address ? { address } : {}) }))}
+                onTimezone={(timezone) => timezones.includes(timezone) && form.setData('timezone', timezone)}
+            />
             <Field label="Address" htmlFor="farm-address" error={form.errors.address}>
                 <Input id="farm-address" value={form.data.address} onChange={(event) => form.setData('address', event.target.value)} />
             </Field>

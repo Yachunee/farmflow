@@ -37,7 +37,8 @@ class DatabaseSeeder extends Seeder
                 }
 
                 User::factory()->create([
-                    'farm_id' => $farm->id,
+                    // Zones, crops and irrigation belong to the Farm Admin; the System Admin runs the platform.
+                    'farm_id' => $role === User::ROLE_FARM_ADMIN ? $farm->id : null,
                     'name' => $account['name'],
                     'email' => $account['email'],
                     'password' => $account['password'] ?: 'password',

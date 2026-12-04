@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FarmFlow — Onboarding and User Guide</title>
+<style>
+  :root {
+    --bg: #f6f7f2; --card: #ffffff; --ink: #1d2a20; --muted: #5d6b60; --line: #dde3d6;
+    --green: #2f6b3f; --green-soft: #e6efe3; --amber: #9a6a12; --amber-soft: #fbf1dc; --blue: #2c5d8a; --blue-soft: #e3edf6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151d17; --card: #1d2820; --ink: #e8eee6; --muted: #a3b1a5; --line: #2f3d33;
+      --green: #8fd0a0; --green-soft: #22352a; --amber: #f0c36b; --amber-soft: #3a3020; --blue: #9cc4ea; --blue-soft: #1f2e3c; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+  nav.toc { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 28px 18px; border-right: 1px solid var(--line); }
+  nav.toc strong { display: block; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 18px 0 6px; }
+  nav.toc a { display: block; color: var(--ink); text-decoration: none; font-size: 14px; padding: 3px 0; }
+  nav.toc a:hover { color: var(--green); }
+  main { padding: 32px 40px 80px; min-width: 0; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 23px; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 18px; margin: 28px 0 8px; }
+  p.lead { color: var(--muted); font-size: 17px; margin-top: 0; }
+  a { color: var(--green); }
+  code, kbd { font: 13.5px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; background: var(--green-soft); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin: 14px 0; }
+  .roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .roles h3 { margin-top: 0; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; vertical-align: middle; }
+  .tag.sys { background: var(--blue-soft); color: var(--blue); }
+  .tag.farm { background: var(--green-soft); color: var(--green); }
+  .tag.auto { background: var(--amber-soft); color: var(--amber); }
+  ol.steps { counter-reset: step; list-style: none; padding: 0; }
+  ol.steps > li { counter-increment: step; position: relative; padding: 12px 14px 12px 52px; margin: 10px 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  ol.steps > li::before { content: counter(step); position: absolute; left: 14px; top: 12px; width: 26px; height: 26px; border-radius: 50%; background: var(--green); color: var(--card); font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+  ol.steps > li ul { margin: 6px 0 0; padding-left: 18px; }
+  .note { background: var(--amber-soft); padding: 10px 14px; border-radius: 10px; margin: 14px 0; }
+  .tip { background: var(--green-soft); padding: 10px 14px; border-radius: 10px; margin: 14px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--green-soft); font-size: 13px; letter-spacing: .03em; }
+  tr:last-child td { border-bottom: 0; }
+  .mermaid { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 14px 0; text-align: center; overflow-x: auto; }
+  label.check { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; cursor: pointer; }
+  label.check input { margin-top: 5px; width: 17px; height: 17px; accent-color: var(--green); }
+  label.check.done span { text-decoration: line-through; color: var(--muted); }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    main { padding: 24px 18px 60px; }
+  }
+  @media print { nav.toc { display: none; } .layout { display: block; } h2 { break-before: page; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <strong>Start here</strong>
+  <a href="#roles">1. Who does what</a>
+  <a href="#journey">2. Onboarding at a glance</a>
+  <strong>System Administrator</strong>
+  <a href="#sys-onboard">3. Onboard a farm</a>
+  <a href="#sys-wire">4. Wire the ESP32 channels</a>
+  <a href="#sys-daily">5. Day-to-day platform work</a>
+  <strong>Farm Administrator</strong>
+  <a href="#farm-first">6. First sign-in setup</a>
+  <a href="#farm-daily">7. Daily use</a>
+  <a href="#watering">8. Watering: manual, scheduled, automatic</a>
+  <a href="#reports">9. Weather, reports and audit</a>
+  <strong>Reference</strong>
+  <a href="#decision">10. How automatic watering decides</a>
+  <a href="#trouble">11. Troubleshooting</a>
+  <a href="#device-api">12. ESP32 API (for firmware)</a>
+  <a href="#glossary">13. Glossary</a>
+</nav>
+
+<main>
+<h1>FarmFlow onboarding and user guide</h1>
+<p class="lead">Smart irrigation: ESP32 soil sensors, weather-aware watering, and water reports. Follow the steps for your role in order.</p>
+
+<!-- ============================================================ -->
+<h2 id="roles">1. Who does what</h2>
+<p>FarmFlow has two roles. Each role sees only its own pages in the sidebar. Opening the other role's pages shows <strong>403 Forbidden</strong>.</p>
+<div class="roles">
+  <div class="card">
+    <h3><span class="tag sys">System Administrator</span></h3>
+    <p>Runs the platform. Does not manage zones, crops or watering.</p>
+    <ul>
+      <li><strong>Platform overview</strong>: accounts, controllers online, recent sign-ins</li>
+      <li><strong>Partner farms</strong>: create and edit farms</li>
+      <li><strong>Farm admins</strong>: create, edit, deactivate accounts</li>
+      <li><strong>ESP32 devices</strong>: register controllers, issue API tokens, wire sensor channels to zones</li>
+      <li><strong>Audit log</strong>: every farm, with a farm filter</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3><span class="tag farm">Farm Administrator</span></h3>
+    <p>Runs one farm. Signs in and lands on the Farm dashboard.</p>
+    <ul>
+      <li><strong>Farm dashboard</strong>: zone status, recommendations, weather, 24 h moisture</li>
+      <li><strong>Zones</strong>: create zones, set thresholds, water by hand, add schedules</li>
+      <li><strong>Crops</strong>: crop profiles with default thresholds</li>
+      <li><strong>Weather</strong>, <strong>Water reports</strong>, <strong>Farm profile</strong></li>
+      <li><strong>Device status</strong> and <strong>Audit log</strong> for their own farm</li>
+    </ul>
+  </div>
+</div>
+
+<div class="mermaid">
+flowchart LR
+  SA([System Administrator]):::sys
+  FA([Farm Administrator]):::farm
+  ESP[[ESP32 controller]]:::dev
+  SYS{{FarmFlow scheduler}}:::auto
+
+  SA --> F[Partner farms]
+  SA --> U[Farm admin accounts]
+  SA --> D[ESP32 devices + tokens + channels]
+  FA --> Z[Zones + thresholds]
+  FA --> C[Crops]
+  FA --> W[Manual watering + schedules]
+  FA --> R[Reports + weather]
+  ESP -- soil readings --> Z
+  SYS -- hourly forecast --> R
+  SYS -- every minute: water / hold / recommend --> ESP
+
+  classDef sys fill:#e3edf6,stroke:#2c5d8a,color:#1d2a20
+  classDef farm fill:#e6efe3,stroke:#2f6b3f,color:#1d2a20
+  classDef dev fill:#f3f3f3,stroke:#777,color:#1d2a20
+  classDef auto fill:#fbf1dc,stroke:#9a6a12,color:#1d2a20
+</div>
+
+<!-- ============================================================ -->
+<h2 id="journey">2. Onboarding at a glance</h2>
+<p>Steps alternate between the two roles. The ESP32 channels can only be wired after the Farm Admin has created zones.</p>
+
+<div class="mermaid">
+sequenceDiagram
+  autonumber
+  actor SA as System Admin
+  participant APP as FarmFlow
+  actor FA as Farm Admin
+  participant ESP as ESP32
+
+  SA->>APP: Partner farms → add farm (name, map pin, timezone)
+  APP-->>APP: Pulls first weather forecast
+  SA->>APP: Farm admins → create account, link to farm
+  SA-->>FA: Shares email + password in person
+  SA->>APP: ESP32 devices → register controller
+  APP-->>SA: Shows API token ONCE
+  SA->>ESP: Flash firmware with token
+  FA->>APP: Sign in → Farm dashboard (setup checklist)
+  FA->>APP: Farm profile → confirm location
+  FA->>APP: Crops → check profiles
+  FA->>APP: Zones → one zone per valve, assign crop
+  SA->>APP: Device page → wire each channel to a zone + calibrate
+  ESP->>APP: First soil reading
+  FA->>APP: Pick Automatic mode or add a schedule
+  APP-->>ESP: Water / stop commands
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">Onboarding checklist (tick as you go — saved in this browser)</h3>
+  <div id="checklist">
+    <label class="check"><input type="checkbox" data-k="c1"><span><span class="tag sys">SA</span> Farm created with map pin and timezone</span></label>
+    <label class="check"><input type="checkbox" data-k="c2"><span><span class="tag sys">SA</span> Farm Admin account created and password handed over</span></label>
+    <label class="check"><input type="checkbox" data-k="c3"><span><span class="tag sys">SA</span> ESP32 registered, token copied into firmware</span></label>
+    <label class="check"><input type="checkbox" data-k="c4"><span><span class="tag farm">FA</span> Signed in, farm location confirmed</span></label>
+    <label class="check"><input type="checkbox" data-k="c5"><span><span class="tag farm">FA</span> Zones created and crops assigned</span></label>
+    <label class="check"><input type="checkbox" data-k="c6"><span><span class="tag sys">SA</span> Every sensor channel wired to a zone and calibrated</span></label>
+    <label class="check"><input type="checkbox" data-k="c7"><span><span class="tag auto">Device</span> First soil reading visible on the dashboard</span></label>
+    <label class="check"><input type="checkbox" data-k="c8"><span><span class="tag auto">System</span> First forecast visible on the Weather page</span></label>
+    <label class="check"><input type="checkbox" data-k="c9"><span><span class="tag farm">FA</span> Each zone set to Automatic, or given a schedule</span></label>
+  </div>
+</div>
+<p class="tip">The Farm dashboard shows the same checklist and ticks it off on its own as each step completes.</p>
+
+<!-- ============================================================ -->
+<h2 id="sys-onboard">3. <span class="tag sys">System Admin</span> Onboard a farm</h2>
+<ol class="steps">
+  <li><strong>Sign in.</strong> You land on <em>Platform overview</em>.</li>
+  <li><strong>Partner farms → Add farm.</strong>
+    <ul>
+      <li><em>Farm name</em> and <em>Address</em>.</li>
+      <li>Search, click the map, or drag the pin. <em>Latitude</em>, <em>Longitude</em> and <em>Timezone</em> fill in from the pin.</li>
+      <li>Save. FarmFlow fetches the first weather forecast right away.</li>
+    </ul>
+  </li>
+  <li><strong>Farm admins → Add farm admin.</strong>
+    <ul>
+      <li><em>Full name</em>, <em>Email address</em>, <em>Farm</em>, <em>Account status</em> = Active, <em>Password</em>.</li>
+      <li>FarmFlow sends no email. Give the password to the person directly. They can change it in <em>Settings → Password</em>.</li>
+    </ul>
+  </li>
+  <li><strong>ESP32 devices → Register ESP32.</strong>
+    <ul>
+      <li><em>Device code</em> (e.g. <code>ESP32-001</code>), <em>Name</em>, <em>Farm</em>, <em>Firmware version</em>.</li>
+      <li>After saving, the API token is shown <strong>once</strong>. Copy it into the ESP32 firmware configuration now.</li>
+    </ul>
+  </li>
+  <li><strong>Tell the Farm Admin to sign in</strong> and create their zones (section 6). Come back to wire channels when the zones exist.</li>
+</ol>
+<p class="note"><strong>Token lost?</strong> Open the device and choose <em>Regenerate</em> next to API token. The old token stops working immediately, so update the firmware at the same time.</p>
+
+<!-- ============================================================ -->
+<h2 id="sys-wire">4. <span class="tag sys">System Admin</span> Wire the ESP32 channels</h2>
+<p>Each channel is one sensor input on the controller. Wiring tells FarmFlow which zone a channel measures.</p>
+<ol class="steps">
+  <li><strong>ESP32 devices → open the controller.</strong></li>
+  <li><strong>Sensor channels → Add channel.</strong>
+    <ul>
+      <li><em>Channel</em>: the input number on the board (1, 2, 3…).</li>
+      <li><em>Sensor type</em>: the kind of probe.</li>
+      <li><em>Zone</em>: lists only zones on this device's farm.</li>
+      <li><em>Dry (air) value</em>: raw reading with the probe in dry air (0–4095, e.g. <code>3000</code>).</li>
+      <li><em>Wet (water) value</em>: raw reading with the probe in water (e.g. <code>1200</code>).</li>
+    </ul>
+  </li>
+  <li><strong>Repeat</strong> for every channel. Switch a channel off instead of deleting it if the probe is out for repair.</li>
+  <li><strong>Check</strong> the Status card: <em>Connection</em> turns Online once the controller has checked in within the last 2 minutes.</li>
+</ol>
+
+<div class="mermaid">
+flowchart LR
+  P1[Probe in dry air] -->|read raw| DRY[Dry value e.g. 3000]
+  P2[Probe in water] -->|read raw| WET[Wet value e.g. 1200]
+  DRY & WET --> CAL[Channel calibration]
+  RAW[Live raw reading] --> CAL --> PCT[Soil moisture %<br/>0% = dry value, 100% = wet value]
+</div>
+
+<!-- ============================================================ -->
+<h2 id="sys-daily">5. <span class="tag sys">System Admin</span> Day-to-day platform work</h2>
+<table>
+  <tr><th>Task</th><th>Where</th></tr>
+  <tr><td>See which controllers are offline</td><td>Platform overview → <em>ESP32 online</em> and <em>Controllers</em> list</td></tr>
+  <tr><td>Deactivate a Farm Admin who left</td><td>Farm admins → edit → <em>Account status</em> = Inactive. They cannot sign in.</td></tr>
+  <tr><td>Reset a Farm Admin's password</td><td>Farm admins → edit → type a <em>New password</em>. Leave it empty to keep the current one.</td></tr>
+  <tr><td>Disable a lost or stolen controller</td><td>ESP32 devices → open → <em>Status</em> = Disabled, then regenerate its token</td></tr>
+  <tr><td>Move a farm's pin or timezone</td><td>Partner farms → edit</td></tr>
+  <tr><td>See who changed what</td><td>Audit log → filter by <em>Farm</em> and <em>Area</em></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="farm-first">6. <span class="tag farm">Farm Admin</span> First sign-in setup</h2>
+<ol class="steps">
+  <li><strong>Sign in</strong> with the email and password from your System Administrator. You land on the <em>Farm dashboard</em>.
+    <ul><li>You see <em>“Your account is not linked to a farm yet”</em>? Ask the System Administrator to assign you to a farm.</li></ul>
+  </li>
+  <li><strong>Settings → Password.</strong> Set your own password.</li>
+  <li><strong>Farm profile.</strong> Check the map pin and <em>Timezone</em>. Weather and schedules use them.</li>
+  <li><strong>Crops.</strong> Check the crop profiles. Each crop has a default <em>Dry threshold (%)</em> and <em>Wet threshold (%)</em>. Add any crop you grow that is missing.</li>
+  <li><strong>Zones → Add zone.</strong> Create one zone per valve.
+    <ul>
+      <li><em>Zone name</em> (e.g. “Tomato Zone”) and a short <em>Code</em> (e.g. <code>Z01</code>).</li>
+      <li><em>Crop</em>: picking a crop fills its default thresholds. Add <em>Planting date</em> and <em>Growth stage</em>.</li>
+      <li><em>Mode</em>: start with <strong>Manual</strong> until readings look right (see section 8).</li>
+      <li><em>Dry threshold</em> (default 40 %), <em>Wet threshold</em> (default 60 %).</li>
+      <li><em>Max pump runtime (s)</em>: safety cut-off per run, 30–3600 s (default 600).</li>
+      <li><em>Weather-aware watering</em>: on by default. Holds automatic and scheduled runs when rain is forecast in the next 12 hours.</li>
+    </ul>
+  </li>
+  <li><strong>Ask the System Administrator</strong> to wire the ESP32 channels to your zones (section 4).</li>
+  <li><strong>Wait for the first reading.</strong> Zone cards show moisture and “Updated … ago”.</li>
+  <li><strong>Choose how each zone is watered</strong>: switch the zone to <strong>Automatic</strong>, or add a <strong>schedule</strong>.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="farm-daily">7. <span class="tag farm">Farm Admin</span> Daily use</h2>
+<h3>Farm dashboard</h3>
+<table>
+  <tr><th>Card</th><th>What it tells you</th></tr>
+  <tr><td>Average soil moisture</td><td>Mean of the latest reading across zones</td></tr>
+  <tr><td>ESP32 controller</td><td>Online if it checked in within 2 minutes</td></tr>
+  <tr><td>Watering now</td><td>Zones with a valve open</td></tr>
+  <tr><td>Zone status</td><td>Each zone's moisture bar; ticks mark its dry and wet thresholds. Click a card to open the zone.</td></tr>
+  <tr><td>System recommendations</td><td>Decisions waiting for you: <em>Accept</em> or <em>Dismiss</em></td></tr>
+  <tr><td>Soil moisture, last 24 hours</td><td>Hourly average per zone</td></tr>
+</table>
+
+<h3>Moisture status</h3>
+<table>
+  <tr><th>Status</th><th>Meaning</th><th>What to do</th></tr>
+  <tr><td><strong>Dry</strong></td><td>Below the dry threshold</td><td>Automatic zones water on their own. Manual zones get a recommendation.</td></tr>
+  <tr><td><strong>Good</strong></td><td>Between dry and wet thresholds</td><td>Nothing</td></tr>
+  <tr><td><strong>Wet</strong></td><td>Above the wet threshold</td><td>Watering stops. Check for leaks if it stays wet.</td></tr>
+</table>
+
+<h3>Zone page</h3>
+<p>Shows moisture, temperature, moisture range, mode, the <em>Watering</em> control, recommendations, schedules, 48-hour charts, sensor channels, crop history and recent watering.</p>
+
+<!-- ============================================================ -->
+<h2 id="watering">8. <span class="tag farm">Farm Admin</span> Watering: manual, scheduled, automatic</h2>
+<table>
+  <tr><th>Mode</th><th>Who opens the valve</th><th>Use it when</th></tr>
+  <tr><td><strong>Automatic</strong></td><td>FarmFlow, when soil drops below the dry threshold; stops at the wet threshold</td><td>Sensors are calibrated and trusted</td></tr>
+  <tr><td><strong>Manual</strong></td><td>You. FarmFlow only recommends.</td><td>First weeks, or you want to approve each run</td></tr>
+  <tr><td><strong>Off</strong></td><td>Nobody. Schedules and automatic runs are skipped.</td><td>Fallow zone, repairs, harvest</td></tr>
+</table>
+
+<h3>Water by hand</h3>
+<ol class="steps">
+  <li>Open the zone → <em>Watering</em> card.</li>
+  <li>Enter <em>Minutes</em> (up to the zone's max runtime) → <strong>Start watering</strong>.</li>
+  <li>If rain is forecast, FarmFlow warns you. Press <strong>Water anyway</strong> to override.</li>
+  <li>Press <strong>Stop watering</strong> to close the valve early.</li>
+</ol>
+
+<h3>Add a schedule</h3>
+<ol class="steps">
+  <li>Open the zone → <em>Watering schedules</em>.</li>
+  <li>Set <em>Start</em> (farm timezone) and <em>Minutes</em> → <strong>Add schedule</strong>.</li>
+  <li>Use the switch to pause a schedule, or delete it.</li>
+</ol>
+<p class="note">A scheduled run still checks the zone first. It is <strong>skipped</strong> when the zone is Off, the soil is already wet, rain is forecast (weather-aware zones), the zone is already watering, or the controller is offline. Skips show as “Schedule skipped”.</p>
+
+<h3>Recommendations</h3>
+<table>
+  <tr><th>Type</th><th>Meaning</th><th>Your action</th></tr>
+  <tr><td>Water</td><td>Zone is dry (manual mode)</td><td><em>Water N min</em> starts the run, or <em>Dismiss</em></td></tr>
+  <tr><td>Held for rain</td><td>Dry, but rain is forecast</td><td>Wait, or press <em>Water anyway</em></td></tr>
+  <tr><td>Controller offline</td><td>Dry, but the ESP32 is not reachable</td><td>Check power and Wi-Fi; tell the System Admin</td></tr>
+  <tr><td>Schedule skipped</td><td>A schedule did not run, with the reason</td><td>Information only</td></tr>
+</table>
+<p>The same recommendation is not repeated within 6 hours. Pending notices clear themselves when the soil is fine again.</p>
+
+<!-- ============================================================ -->
+<h2 id="reports">9. <span class="tag farm">Farm Admin</span> Weather, reports and audit</h2>
+<ul>
+  <li><strong>Weather</strong>: current conditions, 7-day forecast, rain and temperature for the next 48 hours. Updated hourly; <em>Refresh forecast</em> pulls it now (limited to 6 times a minute).</li>
+  <li><strong>Water reports</strong>: filter by <em>Zone</em>, <em>From</em>, <em>To</em>, <em>Started by</em>. Shows water used, water saved by weather and soil checks, rain fallen, crop demand (ET₀), weekly water balance and every watering run. <strong>Export CSV</strong> downloads all runs.</li>
+  <li><strong>Audit log</strong>: who did what on your farm — manual watering, recommendations, threshold changes, schedules.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="decision">10. How automatic watering decides</h2>
+<p>The scheduler checks every zone once a minute, in this order:</p>
+<div class="mermaid">
+flowchart TD
+  A[Every minute, for each zone] --> B{Mode = Off?}
+  B -- yes --> X1[Do nothing]
+  B -- no --> C{Reading newer<br/>than 60 min?}
+  C -- no --> X2[Do nothing: no fresh data]
+  C -- yes --> D{Already watering?}
+  D -- yes --> D2{Moisture ≥ wet threshold?}
+  D2 -- yes --> S[Stop valve]
+  D2 -- no --> K[Keep watering]
+  D -- no --> E{Moisture below<br/>dry threshold?}
+  E -- no --> X3[Do nothing: in range]
+  E -- yes --> F{Weather-aware AND<br/>rain expected?}
+  F -- yes --> H[Recommend: Held for rain]
+  F -- no --> G{Mode = Manual?}
+  G -- yes --> R[Recommend: Water N min]
+  G -- no --> O{Controller online?}
+  O -- no --> OF[Recommend: Controller offline]
+  O -- yes --> W[Send water command]
+</div>
+<p><strong>Run length:</strong> half the max runtime at the dry threshold, up to the full max runtime for very dry soil. Hot, dry forecasts (high ET₀) stretch it by up to 50 %. Never under 1 minute.</p>
+
+<!-- ============================================================ -->
+<h2 id="trouble">11. Troubleshooting</h2>
+<table>
+  <tr><th>You see</th><th>Cause</th><th>Fix</th></tr>
+  <tr><td>“Your account is not linked to a farm yet”</td><td>Farm Admin has no farm</td><td>System Admin: Farm admins → edit → choose <em>Farm</em></td></tr>
+  <tr><td>403 Forbidden</td><td>Page belongs to the other role</td><td>Use the links in your own sidebar</td></tr>
+  <tr><td>Cannot sign in</td><td>Account set to Inactive, or wrong password</td><td>System Admin reactivates or resets the password</td></tr>
+  <tr><td>Controller shows Offline</td><td>No check-in for 2 minutes: power, Wi-Fi, disabled device, or rotated token</td><td>Check power and Wi-Fi. System Admin checks device <em>Status</em> and token.</td></tr>
+  <tr><td>Zone shows “—” moisture</td><td>No channel wired to the zone, or no reading yet</td><td>System Admin wires a channel (section 4)</td></tr>
+  <tr><td>Moisture always 0 % or 100 %</td><td>Calibration values swapped or wrong</td><td>Re-measure dry (air) and wet (water) raw values</td></tr>
+  <tr><td>“No coordinates yet” on Weather</td><td>Farm has no map pin</td><td>Farm profile → set the pin</td></tr>
+  <tr><td>Automatic zone did not water</td><td>Rain forecast, stale reading (&gt;60 min), controller offline, or mode not Automatic</td><td>Read the zone's <em>Recommendations</em>: each one states why</td></tr>
+  <tr><td>“No ESP32 channel is wired to this zone yet”</td><td>Manual watering needs a wired channel</td><td>System Admin wires one</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="device-api">12. ESP32 API (for firmware)</h2>
+<p>Every request sends the device token from registration. Only its hash is stored; FarmFlow cannot show it again.</p>
+<pre><code>Authorization: Bearer &lt;device token&gt;
+X-Firmware-Version: 1.2.0      (optional, shown on the device page)
+Accept: application/json</code></pre>
+<table>
+  <tr><th>Call</th><th>Purpose</th></tr>
+  <tr><td><code>POST /api/v1/device/readings</code></td><td>Send 1–100 readings</td></tr>
+  <tr><td><code>GET /api/v1/device/commands</code></td><td>Fetch pending water / stop commands</td></tr>
+  <tr><td><code>POST /api/v1/device/commands/{id}/ack</code></td><td>Report <code>acknowledged</code>, <code>completed</code> or <code>failed</code>, with an optional <code>message</code></td></tr>
+</table>
+<pre><code>POST /api/v1/device/readings
+{
+  "readings": [
+    { "channel": 1, "raw": 2140, "temperature": 27.4, "humidity": 71 },
+    { "channel": 2, "raw": 2890, "recorded_at": "2026-12-04T08:15:00+08:00" }
+  ]
+}</code></pre>
+<ul>
+  <li><code>channel</code> must be an active channel on this device. <code>raw</code> is 0–4095; send <code>value</code> (%) instead if the board already converts.</li>
+  <li><code>recorded_at</code> is optional (default: now), within the last 7 days.</li>
+  <li>Errors: <code>401</code> wrong token, <code>403</code> device disabled, <code>429</code> more than 20 bad tokens per minute from one IP.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="glossary">13. Glossary</h2>
+<table>
+  <tr><td><strong>Zone</strong></td><td>One irrigated area with one valve, its own crop and thresholds.</td></tr>
+  <tr><td><strong>Channel</strong></td><td>One sensor input on the ESP32, wired to one zone.</td></tr>
+  <tr><td><strong>Dry / wet threshold</strong></td><td>Soil moisture % that starts / stops watering.</td></tr>
+  <tr><td><strong>Max pump runtime</strong></td><td>Safety cut-off for a single run, in seconds.</td></tr>
+  <tr><td><strong>Weather-aware</strong></td><td>Holds automatic and scheduled runs when rain is forecast in the next 12 hours.</td></tr>
+  <tr><td><strong>ET₀</strong></td><td>Reference evapotranspiration: how much water crops lose to heat and wind, in mm.</td></tr>
+  <tr><td><strong>Online</strong></td><td>The controller checked in within the last 2 minutes.</td></tr>
+</table>
+</main>
+</div>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict' });
+</script>
+<script>
+  document.querySelectorAll('#checklist input').forEach((box) => {
+    const key = 'farmflow-guide-' + box.dataset.k;
+    const sync = () => box.closest('label').classList.toggle('done', box.checked);
+    try { box.checked = localStorage.getItem(key) === '1'; } catch (e) {}
+    sync();
+    box.addEventListener('change', () => {
+      try { localStorage.setItem(key, box.checked ? '1' : '0'); } catch (e) {}
+      sync();
+    });
+  });
+</script>
+</body>
+</html>

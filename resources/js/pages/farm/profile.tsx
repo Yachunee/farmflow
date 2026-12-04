@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Field, NativeSelect } from '@/components/field';
+import { LocationPicker } from '@/components/location-picker';
 import { Page } from '@/components/page-header';
 import { SectionCard } from '@/components/section-card';
 import { Button } from '@/components/ui/button';
@@ -61,8 +62,15 @@ export default function FarmProfile({ profile, timezones }: { profile: Profile; 
                     </div>
                 </SectionCard>
 
-                <SectionCard title="GPS coordinates" description="Decimal degrees, e.g. 6.1164, 125.1716.">
+                <SectionCard title="GPS coordinates" description="Pin the farm on the map, or type decimal degrees, e.g. 6.1164, 125.1716.">
                     <div className="grid gap-4">
+                        <LocationPicker
+                            latitude={form.data.latitude}
+                            longitude={form.data.longitude}
+                            address={form.data.address}
+                            onChange={({ address, ...coordinates }) => form.setData((data) => ({ ...data, ...coordinates, ...(address ? { address } : {}) }))}
+                            onTimezone={(timezone) => timezones.includes(timezone) && form.setData('timezone', timezone)}
+                        />
                         <div className="grid grid-cols-2 gap-3">
                             <Field label="Latitude" htmlFor="latitude" error={form.errors.latitude}>
                                 <Input id="latitude" inputMode="decimal" value={form.data.latitude} onChange={(event) => form.setData('latitude', event.target.value)} />

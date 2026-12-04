@@ -26,7 +26,8 @@ class DeviceController extends Controller
             'farms' => Farm::orderBy('name')->get(['id', 'name']),
             'devices' => Device::with('farm:id,name')->withCount('sensors')->orderBy('device_code')->get()
                 ->map(fn (Device $device) => [
-                    ...$device->only(['id', 'device_code', 'name', 'firmware_version']),
+                    'id' => $device->uuid,
+                    ...$device->only(['device_code', 'name', 'firmware_version']),
                     'farm' => $device->farm?->name,
                     'status' => $device->status->value,
                     'online' => $device->isOnline(),
@@ -57,7 +58,8 @@ class DeviceController extends Controller
 
         return Inertia::render('admin/devices/show', [
             'device' => [
-                ...$device->only(['id', 'device_code', 'name', 'firmware_version']),
+                'id' => $device->uuid,
+                ...$device->only(['device_code', 'name', 'firmware_version']),
                 'status' => $device->status->value,
                 'online' => $device->isOnline(),
                 'last_seen_at' => $device->last_seen_at?->toIso8601String(),

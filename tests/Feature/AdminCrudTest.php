@@ -19,6 +19,17 @@ test('admin pages render', function () {
     }
 });
 
+test('device pages are addressed by uuid, not by the guessable integer id', function () {
+    $device = Device::factory()->create(['farm_id' => $this->farm->id]);
+
+    expect(route('admin.devices.show', $device))->toEndWith("/admin/devices/{$device->uuid}");
+
+    $this->actingAs($this->admin)->get(route('admin.devices.show', $device))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('device.id', $device->uuid));
+    $this->actingAs($this->admin)->get("/admin/devices/{$device->id}")->assertNotFound();
+});
+
 test('system admin creates a farm admin account', function () {
     $this->actingAs($this->admin)->post(route('admin.users.store'), [
         'name' => 'Juan Dela Cruz',
